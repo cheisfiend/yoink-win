@@ -530,8 +530,9 @@ public static partial class YtDlpService
         const int maxPathLength = 259; // MAX_PATH without the terminating null.
         const int maxIdLength = 40;
         const int reserved = maxIdLength + 40; // " [id]", separator, format suffixes and extensions.
-        var titleLength = Math.Clamp(maxPathLength - outputDirectory.Length - reserved, 20, 150);
-        return $"%(title).{titleLength}s [%(id).{maxIdLength}s].%(ext)s";
+        // Counted in UTF-8 bytes ("B"), which is never fewer than the UTF-16 units Windows counts.
+        var titleBytes = Math.Clamp(maxPathLength - outputDirectory.Length - reserved, 20, 180);
+        return $"%(title).{titleBytes}B [%(id).{maxIdLength}s].%(ext)s";
     }
 
     /// <summary>yt-dlp only enables Deno by default, so Node.js has to be turned on explicitly.</summary>

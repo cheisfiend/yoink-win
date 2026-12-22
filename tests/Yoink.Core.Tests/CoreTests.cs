@@ -168,12 +168,12 @@ public sealed class YtDlpServiceTests
     [Theory]
     [InlineData(30, 149)]
     [InlineData(77, 102)]
-    [InlineData(10, 150)]
+    [InlineData(3, 176)]
     [InlineData(300, 20)]
-    public void BuildOutputTemplate_ShrinksTitleForDeepFolders(int folderLength, int expectedTitleLength)
+    public void BuildOutputTemplate_ShrinksTitleForDeepFolders(int folderLength, int expectedTitleBytes)
     {
         var template = YtDlpService.BuildOutputTemplate(new string('a', folderLength));
-        Assert.Equal($"%(title).{expectedTitleLength}s [%(id).40s].%(ext)s", template);
+        Assert.Equal($"%(title).{expectedTitleBytes}B [%(id).40s].%(ext)s", template);
     }
 
     [Fact]
