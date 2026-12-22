@@ -60,9 +60,9 @@ public sealed class DownloadOptionsTests
     {
         Assert.Equal("bestaudio/best", VideoQuality.AudioOnly.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: true));
         Assert.Equal("bestaudio[ext=m4a]/bestaudio/best", VideoQuality.AudioOnly.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: false));
-        Assert.Equal("best[height<=1080][ext=mp4]/best[height<=1080]/best", VideoQuality.P1080.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: false));
-        Assert.Equal("best[height<=720][ext=webm]/best[height<=720]/best", VideoQuality.P720.ToYtDlpFormatSelector(VideoContainer.Webm, hasFFmpeg: false));
-        Assert.Equal("bv*[height<=2160]+ba/b[height<=2160]", VideoQuality.P2160.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: true));
+        Assert.Equal("best[height<=?1080][ext=mp4]/best[height<=?1080]/best", VideoQuality.P1080.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: false));
+        Assert.Equal("best[height<=?720][ext=webm]/best[height<=?720]/best", VideoQuality.P720.ToYtDlpFormatSelector(VideoContainer.Webm, hasFFmpeg: false));
+        Assert.Equal("bv*[height<=?2160]+ba/b[height<=?2160]", VideoQuality.P2160.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: true));
         Assert.Contains("[vcodec^=avc]", VideoQuality.Best.ToYtDlpFormatSelector(VideoContainer.Mov, hasFFmpeg: true));
         Assert.Contains("[ext=webm]", VideoQuality.P1080.ToYtDlpFormatSelector(VideoContainer.Webm, hasFFmpeg: true));
     }

@@ -85,7 +85,8 @@ public static class DownloadOptionExtensions
             _ => null
         };
 
-        var heightClause = maxHeight.HasValue ? $"[height<={maxHeight.Value}]" : string.Empty;
+        // "?" also accepts formats whose height the site doesn't report; otherwise nothing would match.
+        var heightClause = maxHeight.HasValue ? $"[height<=?{maxHeight.Value}]" : string.Empty;
 
         if (!hasFFmpeg)
         {
