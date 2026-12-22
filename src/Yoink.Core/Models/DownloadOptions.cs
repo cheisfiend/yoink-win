@@ -75,34 +75,66 @@ public static class DownloadOptionExtensions
             return hasFFmpeg ? "bestaudio/best" : "bestaudio[ext=m4a]/bestaudio/best";
         }
 
-        int? maxHeight = quality switch
+        if (quality.MaxHeight() is not { } maxHeight)
         {
-            VideoQuality.Best => null,
-            VideoQuality.P2160 => 2160,
-            VideoQuality.P1080 => 1080,
-            VideoQuality.P720 => 720,
-            VideoQuality.P480 => 480,
-            _ => null
+            return BuildVideoSelector(container, hasFFmpeg, sizeClause: string.Empty);
+        }
+
+        // Resolutions are named after the shorter side, which is the width for vertical videos.
+        // "?" also accepts formats whose size the site doesn't report. When everything is above the
+        // limit, the last selector applies and the "res:<limit>" sort picks the smallest one.
+        return string.Join('/',
+            BuildVideoSelector(container, hasFFmpeg, $"[aspect_ratio<1][width<=?{maxHeight}]"),
+            BuildVideoSelector(container, hasFFmpeg, $"[height<=?{maxHeight}]"),
+            BuildVideoSelector(container, hasFFmpeg, sizeClause: string.Empty));
+    }
+
+    /// <summary>
+    /// Builds the yt-dlp format sort order, or null to keep yt-dlp's default. "res:480" means the
+    /// largest resolution up to 480p or, if there is none, the smallest one above it.
+    /// </summary>
+    public static string? ToYtDlpFormatSort(this VideoQuality quality, VideoContainer container, bool hasFFmpeg)
+    {
+        if (quality == VideoQuality.AudioOnly)
+        {
+            return null;
+        }
+
+        var maxHeight = quality.MaxHeight();
+        var resolution = maxHeight is null ? "res" : $"res:{maxHeight}";
+        return (hasFFmpeg ? container : VideoContainer.Original) switch
+        {
+            VideoContainer.Mp4 => $"{resolution},ext:mp4:m4a",
+            VideoContainer.Mov => $"vcodec:h264,{resolution},acodec:aac",
+            VideoContainer.Webm => $"{resolution},ext:webm,vcodec:vp9,acodec:opus",
+            _ => maxHeight is null ? null : $"lang,{resolution}"
         };
+    }
 
-        var heightClause = maxHeight.HasValue ? $"[height<={maxHeight.Value}]" : string.Empty;
+    private static int? MaxHeight(this VideoQuality quality) => quality switch
+    {
+        VideoQuality.P2160 => 2160,
+        VideoQuality.P1080 => 1080,
+        VideoQuality.P720 => 720,
+        VideoQuality.P480 => 480,
+        _ => null
+    };
 
+    private static string BuildVideoSelector(VideoContainer container, bool hasFFmpeg, string sizeClause)
+    {
         if (!hasFFmpeg)
         {
-            return container == VideoContainer.Webm
-                ? $"best{heightClause}[ext=webm]/best{heightClause}/best"
-                : $"best{heightClause}[ext=mp4]/best{heightClause}/best";
+            var extension = container == VideoContainer.Webm ? "webm" : "mp4";
+            return $"best{sizeClause}[ext={extension}]/best{sizeClause}";
         }
 
         return container switch
         {
-            VideoContainer.Mp4 => $"bv*{heightClause}+ba/b{heightClause}",
             VideoContainer.Mov =>
-                $"bv*{heightClause}[vcodec^=avc]+ba[acodec^=mp4a]/bv*{heightClause}[vcodec^=avc]+ba[ext=m4a]/b{heightClause}[vcodec^=avc]/bv*{heightClause}[ext=mp4]+ba[ext=m4a]/b{heightClause}[ext=mp4]/bv*{heightClause}+ba/b{heightClause}",
+                $"bv*{sizeClause}[vcodec^=avc]+ba[acodec^=mp4a]/bv*{sizeClause}[vcodec^=avc]+ba[ext=m4a]/b{sizeClause}[vcodec^=avc]/bv*{sizeClause}[ext=mp4]+ba[ext=m4a]/b{sizeClause}[ext=mp4]/bv*{sizeClause}+ba/b{sizeClause}",
             VideoContainer.Webm =>
-                $"bv*{heightClause}[ext=webm]+ba[ext=webm]/bv*{heightClause}+ba/b{heightClause}",
-            VideoContainer.Mkv or VideoContainer.Original => $"bv*{heightClause}+ba/b{heightClause}",
-            _ => $"bv*{heightClause}+ba/b{heightClause}"
+                $"bv*{sizeClause}[ext=webm]+ba[ext=webm]/bv*{sizeClause}+ba/b{sizeClause}",
+            _ => $"bv*{sizeClause}+ba/b{sizeClause}"
         };
     }
 
@@ -129,8 +161,12 @@ public static class DownloadOptionExtensions
     public static bool SupportsEmbeddedSubtitles(this VideoContainer container) =>
         container is VideoContainer.Mp4 or VideoContainer.Webm or VideoContainer.Mkv;
 
+    /// <summary>
+    /// "Original" may turn out to be WebM, which can't hold cover art: yt-dlp would then report
+    /// the finished download as failed.
+    /// </summary>
     public static bool SupportsEmbeddedThumbnail(this VideoContainer container) =>
-        container != VideoContainer.Webm;
+        container is not (VideoContainer.Webm or VideoContainer.Original);
 
     public static string Label(this AudioFormat format) => format switch
     {

@@ -111,8 +111,12 @@ public static partial class YtDlpService
             "--skip-download",
             "--no-warnings",
             "--no-color",
+            // yt-dlp.exe ignores PYTHONUTF8 and otherwise writes the ANSI code page, dropping characters.
+            "--encoding", "utf-8",
             "--socket-timeout", "15"
         };
+
+        AddJsRuntimeArguments(args, tools);
 
         if (useBrowserCookies && !string.IsNullOrWhiteSpace(browserName))
         {
@@ -175,24 +179,12 @@ public static partial class YtDlpService
                 thumbnailUrl = parsedThumb;
             }
 
-            var maxHeight = 0;
-            if (root.TryGetProperty("height", out var heightProp) && heightProp.ValueKind == JsonValueKind.Number && heightProp.TryGetInt32(out var h))
-            {
-                maxHeight = h;
-            }
-
+            var maxHeight = ReadResolution(root);
             if (root.TryGetProperty("formats", out var formatsProp) && formatsProp.ValueKind == JsonValueKind.Array)
             {
                 foreach (var fmt in formatsProp.EnumerateArray())
                 {
-                    if (fmt.ValueKind == JsonValueKind.Object &&
-                        fmt.TryGetProperty("height", out var fhProp) &&
-                        fhProp.ValueKind == JsonValueKind.Number &&
-                        fhProp.TryGetInt32(out var fh) &&
-                        fh > maxHeight)
-                    {
-                        maxHeight = fh;
-                    }
+                    maxHeight = Math.Max(maxHeight, ReadResolution(fmt));
                 }
             }
 
@@ -431,14 +423,19 @@ public static partial class YtDlpService
             "--no-color",
             "--no-warnings",
             "--no-quiet",
+            // yt-dlp.exe ignores PYTHONUTF8 and otherwise writes the ANSI code page, dropping
+            // characters from the reported file path so the finished file can't be found.
+            "--encoding", "utf-8",
             "--progress",
             "--progress-template",
             $"download:{ProgressPrefix}%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
             "--print",
             $"after_move:{FilePrefix}%(filepath)s",
             "-P", options.OutputDirectory,
-            "-o", "%(title).180B [%(id)s].%(ext)s"
+            "-o", BuildOutputTemplate(options.OutputDirectory)
         };
+
+        AddJsRuntimeArguments(args, tools);
 
         if (!string.IsNullOrEmpty(tools.FFmpegDirectory))
         {
@@ -449,6 +446,11 @@ public static partial class YtDlpService
         var formatSelector = options.Quality.ToYtDlpFormatSelector(options.Container, tools.HasFFmpeg);
         args.Add("-f");
         args.Add(formatSelector);
+
+        if (options.Quality.ToYtDlpFormatSort(options.Container, tools.HasFFmpeg) is { } formatSort)
+        {
+            args.AddRange(["-S", formatSort]);
+        }
 
         if (options.Quality.IsAudioOnly())
         {
@@ -466,13 +468,13 @@ public static partial class YtDlpService
             switch (options.Container)
             {
                 case VideoContainer.Mp4:
-                    args.AddRange(["-S", "res,ext:mp4:m4a", "--merge-output-format", "mp4"]);
+                    args.AddRange(["--merge-output-format", "mp4"]);
                     break;
                 case VideoContainer.Mov:
-                    args.AddRange(["-S", "vcodec:h264,res,acodec:aac", "--merge-output-format", "mov", "--remux-video", "mov"]);
+                    args.AddRange(["--merge-output-format", "mov", "--remux-video", "mov"]);
                     break;
                 case VideoContainer.Webm:
-                    args.AddRange(["-S", "res,ext:webm,vcodec:vp9,acodec:opus", "--merge-output-format", "webm/mkv", "--recode-video", "webm"]);
+                    args.AddRange(["--merge-output-format", "webm/mkv", "--recode-video", "webm"]);
                     break;
                 case VideoContainer.Mkv:
                     args.AddRange(["--merge-output-format", "mkv"]);
@@ -510,6 +512,50 @@ public static partial class YtDlpService
         }
 
         return args;
+    }
+
+    /// <summary>
+    /// Limits the title so the longest temporary file yt-dlp creates (for example
+    /// "….f137-drc.mp4.part-Frag1234.part") stays inside Windows' default 260-character path limit.
+    /// </summary>
+    public static string BuildOutputTemplate(string outputDirectory)
+    {
+        const int maxPathLength = 259; // MAX_PATH without the terminating null.
+        const int maxIdLength = 40;
+        const int reserved = maxIdLength + 40; // " [id]", separator, format suffixes and extensions.
+        // Counted in UTF-8 bytes ("B"), which is never fewer than the UTF-16 units Windows counts.
+        var titleBytes = Math.Clamp(maxPathLength - outputDirectory.Length - reserved, 20, 180);
+        return $"%(title).{titleBytes}B [%(id).{maxIdLength}s].%(ext)s";
+    }
+
+    /// <summary>yt-dlp only enables Deno by default, so Node.js has to be turned on explicitly.</summary>
+    private static void AddJsRuntimeArguments(List<string> args, ToolPaths tools)
+    {
+        if (tools.UsesNodeRuntime && tools.SupportsJsRuntimeOption)
+        {
+            args.Add("--js-runtimes");
+            args.Add($"node:{tools.JsRuntime}");
+        }
+    }
+
+    /// <summary>Exit code WinGet returns when the package has no newer version.</summary>
+    public const int WingetNoUpdateAvailable = unchecked((int)0x8A15002B);
+
+    public static string DescribeUpdateResult(int exitCode, bool viaWinget, string output)
+    {
+        if (exitCode == 0 || (viaWinget && exitCode == WingetNoUpdateAvailable))
+        {
+            return "yt-dlp is up to date.";
+        }
+
+        if (viaWinget)
+        {
+            return "Could not update yt-dlp. Try running 'winget upgrade --id yt-dlp.yt-dlp -e' in Terminal.";
+        }
+
+        return string.IsNullOrWhiteSpace(output)
+            ? "Could not update yt-dlp."
+            : $"Could not update yt-dlp: {CleanErrorMessage(output)}";
     }
 
     public static ParsedProgress? ParseProgressTemplate(string payload)
@@ -697,6 +743,24 @@ public static partial class YtDlpService
             ? val
             : null;
     }
+
+    /// <summary>
+    /// Reads the shorter side, which resolutions are named after: a vertical 1080x1920 video is 1080p.
+    /// </summary>
+    private static int ReadResolution(JsonElement element)
+    {
+        var height = ReadInt(element, "height");
+        var width = ReadInt(element, "width");
+        return width > 0 ? Math.Min(width, height) : height;
+    }
+
+    private static int ReadInt(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object &&
+        element.TryGetProperty(name, out var property) &&
+        property.ValueKind == JsonValueKind.Number &&
+        property.TryGetInt32(out var value)
+            ? value
+            : 0;
 
     private static string? TryGetString(JsonElement obj, string propertyName)
     {

@@ -5,7 +5,7 @@ namespace Yoink.Core.Services;
 
 public static partial class UrlClassifier
 {
-    [GeneratedRegex(@"https?://[^\s<>""'\]\)]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"https?://[^\s<>""']+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex HttpUrlRegex();
 
     public static string? ExtractValidUrl(string? raw)
@@ -17,8 +17,8 @@ public static partial class UrlClassifier
 
         var trimmed = raw.Trim();
 
-        // Direct URL check
-        if (Validate(trimmed) is { } direct)
+        // Direct URL check. Uri accepts embedded whitespace and would escape any trailing text into the link.
+        if (!trimmed.Any(char.IsWhiteSpace) && Validate(trimmed) is { } direct)
         {
             return direct;
         }
@@ -28,7 +28,7 @@ public static partial class UrlClassifier
         if (match.Success)
         {
             // Strip common trailing punctuation pasted from prose/chat.
-            var candidate = match.Value.TrimEnd('.', ',', ';', '!', '?');
+            var candidate = TrimTrailingPunctuation(match.Value);
             if (Validate(candidate) is { } extracted)
             {
                 return extracted;
@@ -36,7 +36,7 @@ public static partial class UrlClassifier
         }
 
         // Handle bare domains like youtube.com/watch?v=...
-        if (!trimmed.Contains(' ') && trimmed.Contains('.') && !trimmed.Contains("://", StringComparison.Ordinal))
+        if (!trimmed.Any(char.IsWhiteSpace) && trimmed.Contains('.') && !trimmed.Contains("://", StringComparison.Ordinal))
         {
             return Validate($"https://{trimmed}");
         }
@@ -105,6 +105,25 @@ public static partial class UrlClassifier
     private static bool MatchesDomain(string host, string domain) =>
         host.Equals(domain, StringComparison.Ordinal) ||
         host.EndsWith("." + domain, StringComparison.Ordinal);
+
+    private static string TrimTrailingPunctuation(string url)
+    {
+        while (url.Length > 0)
+        {
+            var last = url[^1];
+            var isUnmatchedBracket =
+                (last == ')' && url.Count(c => c == ')') > url.Count(c => c == '(')) ||
+                (last == ']' && url.Count(c => c == ']') > url.Count(c => c == '['));
+            if (last is not ('.' or ',' or ';' or '!' or '?') && !isUnmatchedBracket)
+            {
+                break;
+            }
+
+            url = url[..^1];
+        }
+
+        return url;
+    }
 
     private static string? Validate(string candidate)
     {

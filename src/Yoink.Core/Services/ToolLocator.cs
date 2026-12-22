@@ -7,12 +7,33 @@ public sealed record ToolPaths(
     string? YtDlp,
     string? FFmpeg,
     string? Winget,
-    string? JsRuntime
+    string? JsRuntime,
+    string? YtDlpVersion = null
 )
 {
     public bool HasYtDlp => !string.IsNullOrEmpty(YtDlp);
     public bool HasFFmpeg => !string.IsNullOrEmpty(FFmpeg);
     public bool HasWinget => !string.IsNullOrEmpty(Winget);
+
+    public bool UsesNodeRuntime =>
+        "node".Equals(Path.GetFileNameWithoutExtension(JsRuntime), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// --js-runtimes was added in yt-dlp 2025.11.12; older versions reject it and fail outright,
+    /// so an unknown version counts as unsupported.
+    /// </summary>
+    public bool SupportsJsRuntimeOption
+    {
+        get
+        {
+            var parts = (YtDlpVersion ?? string.Empty).Trim().Split('.');
+            return parts.Length >= 3
+                && int.TryParse(parts[0], out var year)
+                && int.TryParse(parts[1], out var month)
+                && int.TryParse(parts[2], out var day)
+                && (year, month, day).CompareTo((2025, 11, 12)) >= 0;
+        }
+    }
 
     public string? FFmpegDirectory =>
         string.IsNullOrEmpty(FFmpeg) ? null : Path.GetDirectoryName(FFmpeg);
@@ -155,7 +176,7 @@ public static class ToolLocator
         if (!string.IsNullOrWhiteSpace(customPath))
         {
             var expanded = ExpandPath(customPath.Trim());
-            if (File.Exists(expanded))
+            if (IsAllowedExecutable(expanded, isWindows) && File.Exists(expanded))
             {
                 return Path.GetFullPath(expanded);
             }
@@ -227,13 +248,15 @@ public static class ToolLocator
             return [name];
         }
 
-        if (Path.HasExtension(name))
-        {
-            return [name];
-        }
-
-        return [$"{name}.exe", $"{name}.cmd", $"{name}.bat", name];
+        return [$"{name}.exe"];
     }
+
+    /// <summary>
+    /// Only .exe files may be launched on Windows. Batch files run through cmd.exe, which would
+    /// treat characters such as &amp; in a pasted link as the start of another command.
+    /// </summary>
+    public static bool IsAllowedExecutable(string path, bool isWindows) =>
+        !isWindows || Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase);
 
     private static string? TryFindInWingetPackages(string wingetPackagesDir, string toolName, string fileName)
     {

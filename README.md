@@ -1,6 +1,6 @@
 # Yoink! for Windows
 
-A simple, native Windows (.NET 8 / WPF) video downloader. Paste or drag-and-drop a link from YouTube, TikTok, Instagram, X, Reddit, Vimeo, and other sites supported by `yt-dlp` to download it in high quality.
+A simple, native Windows (.NET 10 / WPF) video downloader. Paste or drag-and-drop a link from YouTube, TikTok, Instagram, X, Reddit, Vimeo, and other sites supported by `yt-dlp` to download it in high quality.
 
 This is the native Windows port of [`cheisfiend/yoink`](https://github.com/cheisfiend/yoink) (macOS SwiftUI).
 
@@ -17,14 +17,14 @@ This is the native Windows port of [`cheisfiend/yoink`](https://github.com/cheis
 - Windows 10 (1809+) or Windows 11 (x64)
 - [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (`winget install --id yt-dlp.yt-dlp -e` or click **Install** inside the app)
 - [`ffmpeg`](https://ffmpeg.org) (optional, recommended for merging 4K/HD video and audio into MP4 — `winget install --id Gyan.FFmpeg -e` or click **Install** inside the app)
-- If downloading the **framework-dependent** build, the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0). The **self-contained** build requires no .NET runtime install.
+- If downloading the **framework-dependent** build, the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). The **self-contained** build requires no .NET runtime install.
 
 ## Download Prebuilt Binaries
 
 Every push to `main` and every `v*` tag builds both packages automatically via GitHub Actions:
 
 1. **`Yoink-win-x64-self-contained.zip`** — standalone single `.exe`, no .NET runtime required.
-2. **`Yoink-win-x64-framework-dependent.zip`** — smaller single `.exe`, requires .NET 8 Desktop Runtime.
+2. **`Yoink-win-x64-framework-dependent.zip`** — smaller single `.exe`, requires .NET 10 Desktop Runtime.
 
 Check the **Actions** tab (or **Releases** for tagged versions) to download the latest build.
 

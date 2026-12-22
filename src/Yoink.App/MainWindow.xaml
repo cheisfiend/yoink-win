@@ -8,7 +8,7 @@
         Style="{StaticResource ThemedWindow}"
         Icon="Assets/Yoink.ico"
         Width="640" Height="600"
-        MinWidth="540" MinHeight="480"
+        MinWidth="600" MinHeight="480"
         WindowStartupLocation="CenterScreen"
         AllowDrop="True"
         DragEnter="OnWindowDragEnter"
@@ -116,7 +116,8 @@
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
               <TextBlock Text="{Binding BannerTitle}" FontSize="12.5" FontWeight="SemiBold"/>
               <TextBlock Text="{Binding BannerSubtitle}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"
-                         TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                         ToolTip="{Binding BannerSubtitle}"
+                         TextWrapping="Wrap" MaxHeight="32" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -187,6 +188,7 @@
                            FontSize="13" IsHitTestVisible="False" VerticalAlignment="Center"
                            Visibility="{Binding HasUrlInput, Converter={StaticResource InvBoolToVis}}"/>
                 <TextBox x:Name="UrlTextBox"
+                         AutomationProperties.Name="Video URL"
                          Text="{Binding UrlInput, UpdateSourceTrigger=PropertyChanged}"
                          Background="Transparent" BorderThickness="0"
                          Foreground="{DynamicResource TextPrimaryBrush}"
@@ -211,7 +213,8 @@
 
           <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Padding="13,8"
                   Command="{Binding PasteCommand}"
-                  ToolTip="Paste link from clipboard (Ctrl+Shift+V)">
+                  ToolTip="Paste link from clipboard (Ctrl+Shift+V)"
+                  AutomationProperties.Name="Paste">
             <StackPanel Orientation="Horizontal">
               <Path Data="M5,3 L11,3 L11,5 L5,5 Z M4,4 L3,4 L3,13.5 A1,1 0 0 0 4,14.5 L12,14.5 A1,1 0 0 0 13,13.5 L13,4 L12,4"
                     Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -253,7 +256,11 @@
 
             <Border Grid.Column="0" Width="88" Height="50" CornerRadius="6" ClipToBounds="True"
                     Background="{DynamicResource PillBackgroundBrush}" Margin="0,0,12,0">
-              <Image Source="{Binding PreviewMetadata.ThumbnailUrl}" Stretch="UniformToFill"/>
+              <Grid>
+                <Path Data="M4,3 L12,8 L4,13 Z" Fill="{DynamicResource TextSecondaryBrush}" Opacity="0.5"
+                      Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Image Source="{Binding PreviewMetadata.ThumbnailUrl}" Stretch="UniformToFill"/>
+              </Grid>
             </Border>
 
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -300,13 +307,9 @@
           <ComboBox Style="{StaticResource ModernComboBox}"
                     MinWidth="136"
                     ItemsSource="{Binding Qualities}"
-                    SelectedItem="{Binding SelectedQuality}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding Converter={StaticResource QualityLabel}}" Foreground="{DynamicResource TextPrimaryBrush}"/>
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
+                    SelectedValuePath="Value"
+                    SelectedValue="{Binding SelectedQuality}"
+                    AutomationProperties.Name="Video quality"/>
         </StackPanel>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -315,31 +318,24 @@
           <ComboBox Style="{StaticResource ModernComboBox}"
                     MinWidth="156"
                     ItemsSource="{Binding VideoContainers}"
-                    SelectedItem="{Binding SelectedContainer}"
-                    Visibility="{Binding IsAudioOnlySelected, Converter={StaticResource InvBoolToVis}}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding Converter={StaticResource ContainerLabel}}" Foreground="{DynamicResource TextPrimaryBrush}"/>
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
+                    SelectedValuePath="Value"
+                    SelectedValue="{Binding SelectedContainer}"
+                    AutomationProperties.Name="Video format"
+                    Visibility="{Binding IsAudioOnlySelected, Converter={StaticResource InvBoolToVis}}"/>
 
           <ComboBox Style="{StaticResource ModernComboBox}"
                     MinWidth="176"
                     ItemsSource="{Binding AudioFormats}"
-                    SelectedItem="{Binding SelectedAudioFormat}"
-                    Visibility="{Binding IsAudioOnlySelected, Converter={StaticResource BoolToVis}}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding Converter={StaticResource AudioFormatLabel}}" Foreground="{DynamicResource TextPrimaryBrush}"/>
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
+                    SelectedValuePath="Value"
+                    SelectedValue="{Binding SelectedAudioFormat}"
+                    AutomationProperties.Name="Audio format"
+                    Visibility="{Binding IsAudioOnlySelected, Converter={StaticResource BoolToVis}}"/>
         </StackPanel>
 
         <Button Grid.Column="3" Style="{StaticResource PrimaryButton}"
                 Command="{Binding StartDownloadCommand}"
-                ToolTip="{Binding DownloadTooltip}">
+                ToolTip="{Binding DownloadTooltip}"
+                AutomationProperties.Name="Download">
           <StackPanel Orientation="Horizontal">
             <Path Data="M8,2 L8,11 M4.5,7.5 L8,11.2 L11.5,7.5 M3,13.5 L13,13.5"
                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -366,7 +362,8 @@
         <Button Grid.Column="3" Content="Choose…" Style="{StaticResource SecondaryButton}"
                 Padding="10,4" FontSize="11.5"
                 Command="{Binding ChooseFolderCommand}"
-                ToolTip="Choose download folder (Ctrl+O)"/>
+                ToolTip="Choose download folder (Ctrl+O)"
+                AutomationProperties.Name="Choose download folder"/>
       </Grid>
 
       <!-- Divider -->
@@ -388,7 +385,8 @@
                      FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
                      TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,16"/>
           <Button Style="{StaticResource SecondaryButton}" HorizontalAlignment="Center" Padding="14,7"
-                  Command="{Binding PasteCommand}">
+                  Command="{Binding PasteCommand}"
+                  AutomationProperties.Name="Paste Link from Clipboard">
             <StackPanel Orientation="Horizontal">
               <Path Data="M5,3 L11,3 L11,5 L5,5 Z M4,4 L3,4 L3,13.5 A1,1 0 0 0 4,14.5 L12,14.5 A1,1 0 0 0 13,13.5 L13,4 L12,4"
                     Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -503,11 +501,11 @@
                                      Margin="0,5,0,5"
                                      Visibility="{Binding ShowProgressBar, Converter={StaticResource BoolToVis}}"/>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                          <Border CornerRadius="6" Background="{DynamicResource PillBackgroundBrush}" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center">
+                        <DockPanel Margin="0,2,0,0">
+                          <Border DockPanel.Dock="Left" CornerRadius="6" Background="{DynamicResource PillBackgroundBrush}" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding FormatSummary}" FontSize="10.5" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"/>
                           </Border>
-                          <TextBlock Text="{Binding DetailText}" FontSize="11.5"
+                          <TextBlock Text="{Binding DetailText}" ToolTip="{Binding DetailText}" FontSize="11.5"
                                      TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
                             <TextBlock.Style>
                               <Style TargetType="TextBlock">
@@ -515,12 +513,14 @@
                                 <Style.Triggers>
                                   <DataTrigger Binding="{Binding IsFailed}" Value="True">
                                     <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                                    <Setter Property="TextWrapping" Value="Wrap"/>
+                                    <Setter Property="MaxHeight" Value="32"/>
                                   </DataTrigger>
                                 </Style.Triggers>
                               </Style>
                             </TextBlock.Style>
                           </TextBlock>
-                        </StackPanel>
+                        </DockPanel>
                       </StackPanel>
 
                       <!-- Action Buttons -->
