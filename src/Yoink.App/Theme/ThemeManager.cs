@@ -49,11 +49,24 @@ public static class ThemeManager
         if (app is null) return;
 
         var uri = new Uri(
-            darkMode ? "Theme/DarkTheme.xaml" : "Theme/LightTheme.xaml",
-            UriKind.Relative);
+            darkMode
+                ? "pack://application:,,,/Yoink;component/Theme/DarkTheme.xaml"
+                : "pack://application:,,,/Yoink;component/Theme/LightTheme.xaml",
+            UriKind.Absolute);
 
         var nextDict = new ResourceDictionary { Source = uri };
         var dictionaries = app.Resources.MergedDictionaries;
+
+        var existingThemes = dictionaries
+            .Where(d => d.Source is not null &&
+                        (d.Source.OriginalString.Contains("Theme/LightTheme.xaml", StringComparison.OrdinalIgnoreCase) ||
+                         d.Source.OriginalString.Contains("Theme/DarkTheme.xaml", StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        foreach (var existing in existingThemes)
+        {
+            dictionaries.Remove(existing);
+        }
 
         if (_currentThemeDictionary is not null)
         {

@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="Yoink!"
+        Style="{StaticResource ThemedWindow}"
         Icon="Assets/Yoink.ico"
         Width="640" Height="600"
         MinWidth="540" MinHeight="480"
@@ -42,6 +43,7 @@
                   Command="{Binding ClearFinishedCommand}"
                   Visibility="{Binding HasCompletedOrFinishedDownloads, Converter={StaticResource BoolToVis}}"
                   ToolTip="Clear finished downloads"
+                  AutomationProperties.Name="Clear finished downloads"
                   Margin="0,0,2,0">
             <StackPanel Orientation="Horizontal">
               <Path Data="M3,6 L13,6 M5,6 L5,13 A1,1 0 0 0 6,14 L10,14 A1,1 0 0 0 11,13 L11,6 M6,6 L6,4 L10,4 L10,6"
@@ -53,6 +55,7 @@
           <Button Style="{StaticResource IconButton}"
                   Command="{Binding OpenDownloadsFolderCommand}"
                   ToolTip="Open save folder in File Explorer"
+                  AutomationProperties.Name="Open save folder in File Explorer"
                   Margin="0,0,2,0">
             <Path Data="M2,4.5 A1.5,1.5 0 0 1 3.5,3 L6.5,3 L8,5 L12.5,5 A1.5,1.5 0 0 1 14,6.5 L14,11.5 A1.5,1.5 0 0 1 12.5,13 L3.5,13 A1.5,1.5 0 0 1 2,11.5 Z"
                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -61,7 +64,8 @@
 
           <Button Style="{StaticResource IconButton}"
                   Click="OnOpenSettingsClick"
-                  ToolTip="Settings (Ctrl+,)">
+                  ToolTip="Settings (Ctrl+,)"
+                  AutomationProperties.Name="Settings">
             <Path Data="M8,5.5 A2.5,2.5 0 1 0 8,10.5 A2.5,2.5 0 1 0 8,5.5 M8,1.5 L9.2,1.5 L9.6,3.2 L11.1,3.8 L12.5,2.8 L13.4,3.7 L12.4,5.1 L13,6.6 L14.7,7 L14.7,8.2 L13,8.6 L12.4,10.1 L13.4,11.5 L12.5,12.4 L11.1,11.4 L9.6,12 L9.2,13.7 L8,13.7 L7.6,12 L6.1,11.4 L4.7,12.4 L3.8,11.5 L4.8,10.1 L4.2,8.6 L2.5,8.2 L2.5,7 L4.2,6.6 L4.8,5.1 L3.8,3.7 L4.7,2.8 L6.1,3.8 L7.6,3.2 Z"
                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                   StrokeThickness="1.2" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center"/>
@@ -196,7 +200,8 @@
               <Button Grid.Column="2" Style="{StaticResource IconButton}" Padding="3" Margin="4,0,0,0"
                       Command="{Binding ClearUrlCommand}"
                       Visibility="{Binding HasUrlInput, Converter={StaticResource BoolToVis}}"
-                      ToolTip="Clear link">
+                      ToolTip="Clear link"
+                      AutomationProperties.Name="Clear link">
                 <Path Data="M4,4 L12,12 M12,4 L4,12"
                       Stroke="{DynamicResource TextSecondaryBrush}"
                       StrokeThickness="1.6" Width="11" Height="11" Stretch="Uniform"/>
@@ -484,7 +489,7 @@
                                        Visibility="{Binding IsCancelled, Converter={StaticResource BoolToVis}}"/>
                             <TextBlock Text="{Binding ProgressPercentText}" FontSize="11.5" FontWeight="Medium"
                                        Foreground="{DynamicResource TextSecondaryBrush}"
-                                       Visibility="{Binding ShowProgressBar, Converter={StaticResource BoolToVis}}"/>
+                                       Visibility="{Binding ShowProgressPercent, Converter={StaticResource BoolToVis}}"/>
                           </StackPanel>
 
                           <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="Medium"
@@ -503,14 +508,25 @@
                             <TextBlock Text="{Binding FormatSummary}" FontSize="10.5" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"/>
                           </Border>
                           <TextBlock Text="{Binding DetailText}" FontSize="11.5"
-                                     Foreground="{Binding State, Converter={StaticResource StateToBrush}}"
-                                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                              <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </TextBlock.Style>
+                          </TextBlock>
                         </StackPanel>
                       </StackPanel>
 
                       <!-- Action Buttons -->
                       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Style="{StaticResource IconButton}" ToolTip="Cancel Download"
+                                AutomationProperties.Name="Cancel Download"
                                 Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}"
                                 Command="{Binding DataContext.CancelDownloadCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                 CommandParameter="{Binding}">
@@ -520,6 +536,7 @@
                         </Button>
 
                         <Button Style="{StaticResource IconButton}" ToolTip="{Binding OpenActionLabel}" Margin="0,0,2,0"
+                                AutomationProperties.Name="{Binding OpenActionLabel}"
                                 Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVis}}"
                                 Command="{Binding DataContext.OpenItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                 CommandParameter="{Binding}">
@@ -529,6 +546,7 @@
                         </Button>
 
                         <Button Style="{StaticResource IconButton}" ToolTip="Reveal in File Explorer"
+                                AutomationProperties.Name="Reveal in File Explorer"
                                 Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVis}}"
                                 Command="{Binding DataContext.RevealItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                 CommandParameter="{Binding}">
@@ -538,6 +556,7 @@
                         </Button>
 
                         <Button Style="{StaticResource IconButton}" ToolTip="Retry Download" Margin="0,0,2,0"
+                                AutomationProperties.Name="Retry Download"
                                 Visibility="{Binding ShowRetryRemove, Converter={StaticResource BoolToVis}}"
                                 Command="{Binding DataContext.RetryDownloadCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                 CommandParameter="{Binding}">
@@ -547,6 +566,7 @@
                         </Button>
 
                         <Button Style="{StaticResource IconButton}" ToolTip="Remove from List"
+                                AutomationProperties.Name="Remove from List"
                                 Visibility="{Binding ShowRetryRemove, Converter={StaticResource BoolToVis}}"
                                 Command="{Binding DataContext.RemoveDownloadCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                 CommandParameter="{Binding}">

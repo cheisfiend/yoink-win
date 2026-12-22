@@ -552,6 +552,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(UrlInput));
         OnPropertyChanged(nameof(HasUrlInput));
         NormalizedUrl = null;
+        OnPropertyChanged(nameof(ShowInvalidUrlHint));
         DetectedPlatform = null;
         PreviewMetadata = null;
         PreviewError = null;
@@ -567,6 +568,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (valid is null)
         {
             NormalizedUrl = null;
+            OnPropertyChanged(nameof(ShowInvalidUrlHint));
             DetectedPlatform = null;
             PreviewMetadata = null;
             IsFetchingPreview = false;
@@ -575,6 +577,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         var changedUrl = _normalizedUrl != valid;
         NormalizedUrl = valid;
+        OnPropertyChanged(nameof(ShowInvalidUrlHint));
         DetectedPlatform = UrlClassifier.Classify(valid);
 
         if (changedUrl)
@@ -898,13 +901,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 break;
 
             case DownloadEvent.Progress p:
-                item.Progress = Math.Max(item.Progress, p.Fraction);
+                if (!item.IsActive) break;
+                item.Progress = p.Fraction;
                 if (p.Speed is not null) item.Speed = p.Speed;
                 if (p.Eta is not null) item.Eta = p.Eta;
                 if (p.TotalSize is not null) item.TotalSize = p.TotalSize;
                 break;
 
             case DownloadEvent.OutputFile f:
+                if (item.State == DownloadStateKind.Cancelled) break;
                 item.OutputFilePath = f.FilePath;
                 break;
 

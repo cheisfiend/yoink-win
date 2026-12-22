@@ -288,8 +288,11 @@ public static partial class YtDlpService
             if (line.Contains("[Merger]", StringComparison.Ordinal) ||
                 line.Contains("[ExtractAudio]", StringComparison.Ordinal) ||
                 line.Contains("[EmbedThumbnail]", StringComparison.Ordinal) ||
+                line.Contains("[EmbedSubtitle]", StringComparison.Ordinal) ||
+                line.Contains("[SubtitlesConvertor]", StringComparison.Ordinal) ||
                 line.Contains("[Metadata]", StringComparison.Ordinal) ||
                 line.Contains("[VideoRemuxer]", StringComparison.Ordinal) ||
+                line.Contains("[VideoConvertor]", StringComparison.Ordinal) ||
                 line.Contains("[Fixup", StringComparison.Ordinal))
             {
                 onEvent(new DownloadEvent.StateChanged(DownloadStateKind.Processing));
@@ -420,12 +423,14 @@ public static partial class YtDlpService
 
     public static List<string> BuildDownloadArguments(DownloadOptions options, ToolPaths tools)
     {
+        // Keep progress, post-processing ([Merger], [ExtractAudio], etc.), and --print active together.
         var args = new List<string>
         {
             "--no-playlist",
             "--newline",
             "--no-color",
             "--no-warnings",
+            "--no-quiet",
             "--progress",
             "--progress-template",
             $"download:{ProgressPrefix}%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
@@ -490,7 +495,8 @@ public static partial class YtDlpService
 
         if (options.DownloadSubtitles)
         {
-            args.AddRange(["--write-subs", "--write-auto-subs", "--sub-langs", "en.*"]);
+            // Target standard English tracks without matching YouTube's auto-translated en-* fan-out (which can trigger HTTP 429).
+            args.AddRange(["--write-subs", "--write-auto-subs", "--sub-langs", "en,en-orig,en-US,en-GB"]);
             if (tools.HasFFmpeg && !options.Quality.IsAudioOnly() && options.Container.SupportsEmbeddedSubtitles())
             {
                 args.Add("--embed-subs");
@@ -642,7 +648,8 @@ public static partial class YtDlpService
             {
                 return "This video is private and cannot be downloaded.";
             }
-            if (lower.Contains("video unavailable", StringComparison.Ordinal))
+            if (lower.Contains("video unavailable", StringComparison.Ordinal) ||
+                lower.Contains("video is unavailable", StringComparison.Ordinal))
             {
                 return "This video is unavailable or has been removed.";
             }

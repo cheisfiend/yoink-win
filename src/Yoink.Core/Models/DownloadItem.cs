@@ -154,6 +154,7 @@ public sealed class DownloadItem : INotifyPropertyChanged
                 OnPropertyChanged(nameof(ProgressPercent));
                 OnPropertyChanged(nameof(ProgressPercentText));
                 OnPropertyChanged(nameof(IsIndeterminate));
+                OnPropertyChanged(nameof(ShowProgressPercent));
             }
         }
     }
@@ -215,6 +216,7 @@ public sealed class DownloadItem : INotifyPropertyChanged
     public bool IsCancelled => _state == DownloadStateKind.Cancelled;
     public bool ShowProgressBar => _state is DownloadStateKind.Preparing or DownloadStateKind.Downloading or DownloadStateKind.Processing;
     public bool IsIndeterminate => !(_state == DownloadStateKind.Downloading && _progress > 0);
+    public bool ShowProgressPercent => ShowProgressBar && !IsIndeterminate;
     public bool ShowRetryRemove => !_state.IsActive() && _state != DownloadStateKind.Completed;
     public bool IsAudioOnly => Quality.IsAudioOnly();
     public string OpenActionLabel => IsAudioOnly ? "Open Audio" : "Open Video";
@@ -270,6 +272,7 @@ public sealed class DownloadItem : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsCancelled));
         OnPropertyChanged(nameof(ShowProgressBar));
         OnPropertyChanged(nameof(IsIndeterminate));
+        OnPropertyChanged(nameof(ShowProgressPercent));
         OnPropertyChanged(nameof(ShowRetryRemove));
         OnPropertyChanged(nameof(DetailText));
     }

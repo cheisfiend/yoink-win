@@ -99,11 +99,15 @@ public sealed class YtDlpServiceTests
 
         var args = YtDlpService.BuildDownloadArguments(options, tools);
 
+        Assert.Contains("--no-quiet", args);
         Assert.Contains("--ffmpeg-location", args);
         Assert.Contains("--merge-output-format", args);
         Assert.Contains("mp4", args);
         Assert.Contains("--embed-metadata", args);
         Assert.Contains("--embed-thumbnail", args);
+        Assert.Contains("--sub-langs", args);
+        Assert.Contains("en,en-orig,en-US,en-GB", args);
+        Assert.DoesNotContain("en.*", args);
         Assert.Contains("--embed-subs", args);
         Assert.Contains("--cookies-from-browser", args);
         Assert.Contains("edge", args);
@@ -209,6 +213,33 @@ public sealed class YtDlpServiceTests
         Assert.Contains("sign-in", YtDlpService.CleanErrorMessage("ERROR: Sign in to confirm you're not a bot"));
         Assert.Contains("browser cookies", YtDlpService.CleanErrorMessage("ERROR: Could not copy Chrome cookie database"));
         Assert.Contains("private", YtDlpService.CleanErrorMessage("ERROR: Private video"));
+        Assert.Equal("This video is unavailable or has been removed.", YtDlpService.CleanErrorMessage("ERROR: [youtube] 00000000000: This video is unavailable"));
+    }
+
+    [Fact]
+    public void DownloadItem_ShowProgressPercent_HiddenWhenIndeterminateOrInactive()
+    {
+        var item = new DownloadItem(
+            "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+            VideoPlatform.YouTube,
+            VideoQuality.Best,
+            VideoContainer.Mp4,
+            AudioFormat.M4a,
+            Path.GetTempPath());
+
+        Assert.False(item.ShowProgressPercent);
+
+        item.State = DownloadStateKind.Downloading;
+        Assert.False(item.ShowProgressPercent);
+
+        item.Progress = 0.42;
+        Assert.True(item.ShowProgressPercent);
+
+        item.State = DownloadStateKind.Processing;
+        Assert.False(item.ShowProgressPercent);
+
+        item.State = DownloadStateKind.Completed;
+        Assert.False(item.ShowProgressPercent);
     }
 }
 
