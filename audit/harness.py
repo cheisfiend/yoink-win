@@ -172,6 +172,29 @@ def behavior():
         for q in ytp(): q.kill()
     step('close window mid-download',close)
 
+def picks():
+    media(); settings(); u=UI()
+    st=lambda k: json.loads(SET.read_text(encoding='utf8')).get(k)
+    def webp(): u.url(f'{B}/p/webp'); u.wait(lambda x:any('WebP' in t for t in x)); time.sleep(1); u.shot('40-webp')
+    step('webp placeholder',webp)
+    def mouse():
+        from pywinauto import mouse as m
+        r=u.w.descendants(control_type='ComboBox')[1].rectangle(); m.click(coords=(r.left+30,(r.top+r.bottom)//2)); time.sleep(1)
+        it=[(i.window_text(),i.rectangle()) for i in u.w.descendants(control_type='ListItem') if i.rectangle().width()>0]; print([t for t,_ in it]); u.shot('41-open')
+        q=[x for t,x in it if 'MKV' in t][0]; m.click(coords=(q.left+20,(q.top+q.bottom)//2)); time.sleep(1); print('mouse pick ->',st('DefaultContainer')); u.shot('42-mkv')
+    step('mouse pick',mouse)
+    def keys():
+        c=u.w.descendants(control_type='ComboBox')[0]; c.set_focus(); time.sleep(.3); from pywinauto.keyboard import send_keys; send_keys('720'); time.sleep(1); print('typing 720 ->',st('DefaultQuality')); send_keys('{DOWN}'); time.sleep(.5); print('down ->',st('DefaultQuality'))
+    step('keyboard pick',keys)
+    def paste():
+        subprocess.run('echo '+B+'/p/plain Check this out| clip',shell=True); u.btn('Paste').invoke(); time.sleep(1); print('url box:',u.edit().window_text() or u.edit().get_value()); u.enter(); print(u.wait(lambda x:any('Plain title [v].mkv' in t for t in x),40))
+    step('paste link + text, download as MKV',paste)
+    def browser():
+        u.w.child_window(title='Settings',control_type='Button').click_input(); time.sleep(1.5); s=u.w.child_window(title='Settings',control_type='Window'); s.child_window(title='Use cookies from browser',control_type='CheckBox').toggle(); time.sleep(1); c=s.child_window(title='Browser',control_type='ComboBox'); c.set_focus(); from pywinauto.keyboard import send_keys; send_keys('fire'); time.sleep(1); print('browser ->',st('BrowserName')); u.shot('43-browser',s); s.close()
+    step('browser pick',browser); u.kill()
+    def restart(): v=UI(); time.sleep(1); v.shot('44-restart'); print('settings after restart',st('DefaultContainer'),st('DefaultQuality'),st('BrowserName')); v.kill()
+    step('choices survive restart',restart)
+
 def update():
     media()
     def tab(u):

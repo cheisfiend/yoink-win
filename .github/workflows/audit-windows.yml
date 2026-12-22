@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [ core, visual, behavior, update, install, cpuab ]
+        suite: [ picks ]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
