@@ -75,34 +75,62 @@ public static class DownloadOptionExtensions
             return hasFFmpeg ? "bestaudio/best" : "bestaudio[ext=m4a]/bestaudio/best";
         }
 
-        int? maxHeight = quality switch
+        if (quality.MaxHeight() is not { } maxHeight)
         {
-            VideoQuality.Best => null,
-            VideoQuality.P2160 => 2160,
-            VideoQuality.P1080 => 1080,
-            VideoQuality.P720 => 720,
-            VideoQuality.P480 => 480,
-            _ => null
+            return BuildVideoSelector(container, hasFFmpeg, heightClause: string.Empty);
+        }
+
+        // "?" also accepts formats whose height the site doesn't report. When everything is above the
+        // limit, the second selector applies and the "res:<limit>" sort picks the smallest one.
+        return BuildVideoSelector(container, hasFFmpeg, $"[height<=?{maxHeight}]") + "/" +
+               BuildVideoSelector(container, hasFFmpeg, heightClause: string.Empty);
+    }
+
+    /// <summary>
+    /// Builds the yt-dlp format sort order, or null to keep yt-dlp's default. "res:480" means the
+    /// largest resolution up to 480p or, if there is none, the smallest one above it.
+    /// </summary>
+    public static string? ToYtDlpFormatSort(this VideoQuality quality, VideoContainer container, bool hasFFmpeg)
+    {
+        if (quality == VideoQuality.AudioOnly)
+        {
+            return null;
+        }
+
+        var maxHeight = quality.MaxHeight();
+        var resolution = maxHeight is null ? "res" : $"res:{maxHeight}";
+        return (hasFFmpeg ? container : VideoContainer.Original) switch
+        {
+            VideoContainer.Mp4 => $"{resolution},ext:mp4:m4a",
+            VideoContainer.Mov => $"vcodec:h264,{resolution},acodec:aac",
+            VideoContainer.Webm => $"{resolution},ext:webm,vcodec:vp9,acodec:opus",
+            _ => maxHeight is null ? null : $"lang,{resolution}"
         };
+    }
 
-        // "?" also accepts formats whose height the site doesn't report; otherwise nothing would match.
-        var heightClause = maxHeight.HasValue ? $"[height<=?{maxHeight.Value}]" : string.Empty;
+    private static int? MaxHeight(this VideoQuality quality) => quality switch
+    {
+        VideoQuality.P2160 => 2160,
+        VideoQuality.P1080 => 1080,
+        VideoQuality.P720 => 720,
+        VideoQuality.P480 => 480,
+        _ => null
+    };
 
+    private static string BuildVideoSelector(VideoContainer container, bool hasFFmpeg, string heightClause)
+    {
         if (!hasFFmpeg)
         {
-            return container == VideoContainer.Webm
-                ? $"best{heightClause}[ext=webm]/best{heightClause}/best"
-                : $"best{heightClause}[ext=mp4]/best{heightClause}/best";
+            var extension = container == VideoContainer.Webm ? "webm" : "mp4";
+            return $"best{heightClause}[ext={extension}]/best{heightClause}";
         }
 
         return container switch
         {
-            VideoContainer.Mp4 => $"bv*{heightClause}+ba/b{heightClause}",
             VideoContainer.Mov =>
                 $"bv*{heightClause}[vcodec^=avc]+ba[acodec^=mp4a]/bv*{heightClause}[vcodec^=avc]+ba[ext=m4a]/b{heightClause}[vcodec^=avc]/bv*{heightClause}[ext=mp4]+ba[ext=m4a]/b{heightClause}[ext=mp4]/bv*{heightClause}+ba/b{heightClause}",
             VideoContainer.Webm =>
                 $"bv*{heightClause}[ext=webm]+ba[ext=webm]/bv*{heightClause}+ba/b{heightClause}",
-            VideoContainer.Mkv or VideoContainer.Original => $"bv*{heightClause}+ba/b{heightClause}",
             _ => $"bv*{heightClause}+ba/b{heightClause}"
         };
     }

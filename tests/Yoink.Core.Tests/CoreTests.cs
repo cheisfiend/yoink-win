@@ -60,9 +60,9 @@ public sealed class DownloadOptionsTests
     {
         Assert.Equal("bestaudio/best", VideoQuality.AudioOnly.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: true));
         Assert.Equal("bestaudio[ext=m4a]/bestaudio/best", VideoQuality.AudioOnly.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: false));
-        Assert.Equal("best[height<=?1080][ext=mp4]/best[height<=?1080]/best", VideoQuality.P1080.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: false));
-        Assert.Equal("best[height<=?720][ext=webm]/best[height<=?720]/best", VideoQuality.P720.ToYtDlpFormatSelector(VideoContainer.Webm, hasFFmpeg: false));
-        Assert.Equal("bv*[height<=?2160]+ba/b[height<=?2160]", VideoQuality.P2160.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: true));
+        Assert.Equal("best[height<=?1080][ext=mp4]/best[height<=?1080]/best[ext=mp4]/best", VideoQuality.P1080.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: false));
+        Assert.Equal("best[height<=?720][ext=webm]/best[height<=?720]/best[ext=webm]/best", VideoQuality.P720.ToYtDlpFormatSelector(VideoContainer.Webm, hasFFmpeg: false));
+        Assert.Equal("bv*[height<=?2160]+ba/b[height<=?2160]/bv*+ba/b", VideoQuality.P2160.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: true));
         Assert.Contains("[vcodec^=avc]", VideoQuality.Best.ToYtDlpFormatSelector(VideoContainer.Mov, hasFFmpeg: true));
         Assert.Contains("[ext=webm]", VideoQuality.P1080.ToYtDlpFormatSelector(VideoContainer.Webm, hasFFmpeg: true));
     }
@@ -140,6 +140,29 @@ public sealed class YtDlpServiceTests
         Assert.Contains("--recode-video", args);
         Assert.Contains("webm", args);
         Assert.DoesNotContain("--embed-thumbnail", args);
+    }
+
+    [Theory]
+    [InlineData(VideoQuality.P480, VideoContainer.Mp4, true, "res:480,ext:mp4:m4a")]
+    [InlineData(VideoQuality.P720, VideoContainer.Mov, true, "vcodec:h264,res:720,acodec:aac")]
+    [InlineData(VideoQuality.P1080, VideoContainer.Webm, true, "res:1080,ext:webm,vcodec:vp9,acodec:opus")]
+    [InlineData(VideoQuality.P2160, VideoContainer.Mkv, true, "lang,res:2160")]
+    [InlineData(VideoQuality.P480, VideoContainer.Mp4, false, "lang,res:480")]
+    [InlineData(VideoQuality.Best, VideoContainer.Mp4, true, "res,ext:mp4:m4a")]
+    [InlineData(VideoQuality.Best, VideoContainer.Mkv, true, null)]
+    [InlineData(VideoQuality.Best, VideoContainer.Mp4, false, null)]
+    [InlineData(VideoQuality.AudioOnly, VideoContainer.Mp4, true, null)]
+    public void ToYtDlpFormatSort_PrefersClosestResolutionToLimit(
+        VideoQuality quality, VideoContainer container, bool hasFFmpeg, string? expected)
+    {
+        Assert.Equal(expected, quality.ToYtDlpFormatSort(container, hasFFmpeg));
+
+        var args = YtDlpService.BuildDownloadArguments(
+            new DownloadOptions(quality, container, AudioFormat.M4a, "/tmp", true, true, false, false, "edge"),
+            new ToolPaths("yt-dlp", hasFFmpeg ? "ffmpeg" : null, null, null));
+        var sortIndex = args.IndexOf("-S");
+        Assert.Equal(expected, sortIndex < 0 ? null : args[sortIndex + 1]);
+        Assert.Equal(sortIndex, args.LastIndexOf("-S"));
     }
 
     [Fact]

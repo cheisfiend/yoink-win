@@ -459,6 +459,11 @@ public static partial class YtDlpService
         args.Add("-f");
         args.Add(formatSelector);
 
+        if (options.Quality.ToYtDlpFormatSort(options.Container, tools.HasFFmpeg) is { } formatSort)
+        {
+            args.AddRange(["-S", formatSort]);
+        }
+
         if (options.Quality.IsAudioOnly())
         {
             if (tools.HasFFmpeg)
@@ -475,13 +480,13 @@ public static partial class YtDlpService
             switch (options.Container)
             {
                 case VideoContainer.Mp4:
-                    args.AddRange(["-S", "res,ext:mp4:m4a", "--merge-output-format", "mp4"]);
+                    args.AddRange(["--merge-output-format", "mp4"]);
                     break;
                 case VideoContainer.Mov:
-                    args.AddRange(["-S", "vcodec:h264,res,acodec:aac", "--merge-output-format", "mov", "--remux-video", "mov"]);
+                    args.AddRange(["--merge-output-format", "mov", "--remux-video", "mov"]);
                     break;
                 case VideoContainer.Webm:
-                    args.AddRange(["-S", "res,ext:webm,vcodec:vp9,acodec:opus", "--merge-output-format", "webm/mkv", "--recode-video", "webm"]);
+                    args.AddRange(["--merge-output-format", "webm/mkv", "--recode-video", "webm"]);
                     break;
                 case VideoContainer.Mkv:
                     args.AddRange(["--merge-output-format", "mkv"]);
