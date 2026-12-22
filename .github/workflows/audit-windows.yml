@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [ extra ]
+        suite: [ cpuab, cpuab_fixed ]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -19,6 +19,7 @@ jobs:
         with: { dotnet-version: "8.0.x" }
       - name: Build
         run: |
+          if ('${{ matrix.suite }}' -eq 'cpuab_fixed') { $f='src/Yoink.Core/Models/DownloadItem.cs'; (Get-Content $f -Raw).Replace('IsIndeterminate => !(','IsIndeterminate => ShowProgressBar && !(') | Set-Content $f; git diff --stat }
           dotnet build src/Yoink.App/Yoink.App.csproj -c Release -o out/app
           dotnet build audit/probe/probe.csproj -c Release -o out/probe
           pip install -q pywinauto pillow psutil

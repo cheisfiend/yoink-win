@@ -205,4 +205,9 @@ def extra():
         u.w.child_window(title='Settings',control_type='Button').click_input(); time.sleep(1.5); s=u.w.child_window(title='Settings',control_type='Window'); s.child_window(title='Tools',control_type='TabItem').select(); time.sleep(1.5); r=s.rectangle()
         mouse.click(coords=(r.left+363,r.top+165)); time.sleep(4); u.shot('22-failed-update',s); u.kill()
     step('failed update message',upd)
+def cpuab():
+    media(); settings(); u=UI(); time.sleep(4); print('fresh %.1f'%cpu(u.p,10))
+    for i in range(5): u.get(f'{B}/p/plain?{i}',lambda x,i=i:sum('.mp4' in t for t in x)>=i+1)
+    time.sleep(4); print('5 finished rows: %.1f %.1f'%(cpu(u.p,10),cpu(u.p,10))); u.kill()
+cpuab_fixed=cpuab
 globals()[sys.argv[1]]()
