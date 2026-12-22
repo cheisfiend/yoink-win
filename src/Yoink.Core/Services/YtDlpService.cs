@@ -111,8 +111,12 @@ public static partial class YtDlpService
             "--skip-download",
             "--no-warnings",
             "--no-color",
+            // yt-dlp.exe ignores PYTHONUTF8 and otherwise writes the ANSI code page, dropping characters.
+            "--encoding", "utf-8",
             "--socket-timeout", "15"
         };
+
+        AddJsRuntimeArguments(args, tools);
 
         if (useBrowserCookies && !string.IsNullOrWhiteSpace(browserName))
         {
@@ -431,14 +435,19 @@ public static partial class YtDlpService
             "--no-color",
             "--no-warnings",
             "--no-quiet",
+            // yt-dlp.exe ignores PYTHONUTF8 and otherwise writes the ANSI code page, dropping
+            // characters from the reported file path so the finished file can't be found.
+            "--encoding", "utf-8",
             "--progress",
             "--progress-template",
             $"download:{ProgressPrefix}%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
             "--print",
             $"after_move:{FilePrefix}%(filepath)s",
             "-P", options.OutputDirectory,
-            "-o", "%(title).180B [%(id)s].%(ext)s"
+            "-o", BuildOutputTemplate(options.OutputDirectory)
         };
+
+        AddJsRuntimeArguments(args, tools);
 
         if (!string.IsNullOrEmpty(tools.FFmpegDirectory))
         {
@@ -510,6 +519,49 @@ public static partial class YtDlpService
         }
 
         return args;
+    }
+
+    /// <summary>
+    /// Limits the title so the longest temporary file yt-dlp creates (for example
+    /// "….f137-drc.mp4.part-Frag1234.part") stays inside Windows' default 260-character path limit.
+    /// </summary>
+    public static string BuildOutputTemplate(string outputDirectory)
+    {
+        const int maxPathLength = 259; // MAX_PATH without the terminating null.
+        const int maxIdLength = 40;
+        const int reserved = maxIdLength + 40; // " [id]", separator, format suffixes and extensions.
+        var titleLength = Math.Clamp(maxPathLength - outputDirectory.Length - reserved, 20, 150);
+        return $"%(title).{titleLength}s [%(id).{maxIdLength}s].%(ext)s";
+    }
+
+    /// <summary>yt-dlp only enables Deno by default, so Node.js has to be turned on explicitly.</summary>
+    private static void AddJsRuntimeArguments(List<string> args, ToolPaths tools)
+    {
+        if (tools.UsesNodeRuntime && tools.SupportsJsRuntimeOption)
+        {
+            args.Add("--js-runtimes");
+            args.Add($"node:{tools.JsRuntime}");
+        }
+    }
+
+    /// <summary>Exit code WinGet returns when the package has no newer version.</summary>
+    public const int WingetNoUpdateAvailable = unchecked((int)0x8A15002B);
+
+    public static string DescribeUpdateResult(int exitCode, bool viaWinget, string output)
+    {
+        if (exitCode == 0 || (viaWinget && exitCode == WingetNoUpdateAvailable))
+        {
+            return "yt-dlp is up to date.";
+        }
+
+        if (viaWinget)
+        {
+            return "Could not update yt-dlp. Try running 'winget upgrade --id yt-dlp.yt-dlp -e' in Terminal.";
+        }
+
+        return string.IsNullOrWhiteSpace(output)
+            ? "Could not update yt-dlp."
+            : $"Could not update yt-dlp: {CleanErrorMessage(output)}";
     }
 
     public static ParsedProgress? ParseProgressTemplate(string payload)

@@ -14,10 +14,6 @@
       <converters:BoolToVisibilityConverter x:Key="InvBoolToVis" Invert="True"/>
       <converters:NullOrEmptyToVisibilityConverter x:Key="NotEmptyToVis"/>
       <converters:NullOrEmptyToVisibilityConverter x:Key="EmptyToVis" Invert="True"/>
-      <converters:QualityLabelConverter x:Key="QualityLabel"/>
-      <converters:ContainerLabelConverter x:Key="ContainerLabel"/>
-      <converters:AudioFormatLabelConverter x:Key="AudioFormatLabel"/>
-      <converters:CapitalizeConverter x:Key="Capitalize"/>
       <converters:DownloadStateToBrushConverter x:Key="StateToBrush"/>
 
       <!-- Default Typography (explicit key so derived Window subclasses apply it) -->
@@ -281,7 +277,8 @@
                 <Border Grid.Row="0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Margin="0,0,0,4">
                   <TabPanel IsItemsHost="True" Background="Transparent"/>
                 </Border>
-                <ContentPresenter Grid.Row="1" ContentSource="SelectedContent"/>
+                <!-- This name is what exposes the tab's contents to screen readers. -->
+                <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent"/>
               </Grid>
             </ControlTemplate>
           </Setter.Value>
@@ -404,7 +401,14 @@
                 <Trigger Property="IsIndeterminate" Value="True">
                   <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/>
                   <Setter TargetName="IndeterminateBar" Property="Visibility" Value="Visible"/>
-                  <Trigger.EnterActions>
+                </Trigger>
+                <!-- Animate only while on screen: a hidden bar would keep using CPU. -->
+                <MultiTrigger>
+                  <MultiTrigger.Conditions>
+                    <Condition Property="IsIndeterminate" Value="True"/>
+                    <Condition Property="IsVisible" Value="True"/>
+                  </MultiTrigger.Conditions>
+                  <MultiTrigger.EnterActions>
                     <BeginStoryboard x:Name="IndeterminateStoryboard">
                       <Storyboard RepeatBehavior="Forever">
                         <DoubleAnimation Storyboard.TargetName="IndeterminateBar"
@@ -413,11 +417,11 @@
                                          Duration="0:0:1.2"/>
                       </Storyboard>
                     </BeginStoryboard>
-                  </Trigger.EnterActions>
-                  <Trigger.ExitActions>
+                  </MultiTrigger.EnterActions>
+                  <MultiTrigger.ExitActions>
                     <StopStoryboard BeginStoryboardName="IndeterminateStoryboard"/>
-                  </Trigger.ExitActions>
-                </Trigger>
+                  </MultiTrigger.ExitActions>
+                </MultiTrigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
           </Setter.Value>

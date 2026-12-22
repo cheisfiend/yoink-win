@@ -36,7 +36,7 @@
                 <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,10">
                   <Button DockPanel.Dock="Right" Content="Choose…" Style="{StaticResource SecondaryButton}"
                           Padding="10,4" FontSize="12" Margin="8,0,0,0"
-                          Command="{Binding ChooseFolderCommand}"/>
+                          Command="{Binding ChooseFolderCommand}" AutomationProperties.Name="Choose save location"/>
                   <TextBlock Text="{Binding AbbreviatedOutputPath}" ToolTip="{Binding OutputDirectory}"
                              Foreground="{DynamicResource TextSecondaryBrush}"
                              TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
@@ -44,33 +44,15 @@
 
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Quality" VerticalAlignment="Center" Margin="0,0,0,10"/>
                 <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ModernComboBox}" Margin="0,0,0,10"
-                          ItemsSource="{Binding Qualities}" SelectedItem="{Binding SelectedQuality}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                      <TextBlock Text="{Binding Converter={StaticResource QualityLabel}}" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
+                          ItemsSource="{Binding Qualities}" SelectedValuePath="Value" SelectedValue="{Binding SelectedQuality}" AutomationProperties.Name="Video quality"/>
 
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Video Format" VerticalAlignment="Center" Margin="0,0,0,10"/>
                 <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource ModernComboBox}" Margin="0,0,0,10"
-                          ItemsSource="{Binding VideoContainers}" SelectedItem="{Binding SelectedContainer}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                      <TextBlock Text="{Binding Converter={StaticResource ContainerLabel}}" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
+                          ItemsSource="{Binding VideoContainers}" SelectedValuePath="Value" SelectedValue="{Binding SelectedContainer}" AutomationProperties.Name="Video format"/>
 
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Audio Format" VerticalAlignment="Center"/>
                 <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource ModernComboBox}"
-                          ItemsSource="{Binding AudioFormats}" SelectedItem="{Binding SelectedAudioFormat}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                      <TextBlock Text="{Binding Converter={StaticResource AudioFormatLabel}}" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
+                          ItemsSource="{Binding AudioFormats}" SelectedValuePath="Value" SelectedValue="{Binding SelectedAudioFormat}" AutomationProperties.Name="Audio format"/>
               </Grid>
             </Border>
 
@@ -109,13 +91,7 @@
                   </Grid.ColumnDefinitions>
                   <TextBlock Grid.Column="0" Text="Browser" VerticalAlignment="Center"/>
                   <ComboBox Grid.Column="1" Style="{StaticResource ModernComboBox}"
-                            ItemsSource="{Binding Browsers}" SelectedItem="{Binding BrowserName}">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate>
-                        <TextBlock Text="{Binding Converter={StaticResource Capitalize}}" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
+                            ItemsSource="{Binding Browsers}" SelectedValuePath="Value" SelectedValue="{Binding BrowserName}" AutomationProperties.Name="Browser"/>
                 </Grid>
               </StackPanel>
             </Border>
@@ -160,13 +136,13 @@
                   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
                     <Button Content="Install" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11.5" Margin="0,0,5,0"
                             Visibility="{Binding CanInstallYtDlp, Converter={StaticResource BoolToVis}}"
-                            Click="OnInstallYtDlpClick"/>
+                            Click="OnInstallYtDlpClick" AutomationProperties.Name="Install yt-dlp"/>
                     <Button Content="Update" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11.5" Margin="0,0,5,0"
                             Visibility="{Binding Tools.HasYtDlp, Converter={StaticResource BoolToVis}}"
                             IsEnabled="{Binding CanUpdateYtDlp}"
-                            Command="{Binding UpdateYtDlpCommand}"/>
+                            Command="{Binding UpdateYtDlpCommand}" AutomationProperties.Name="Update yt-dlp"/>
                     <Button Content="Locate…" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11.5"
-                            Click="OnLocateYtDlpClick"/>
+                            Click="OnLocateYtDlpClick" AutomationProperties.Name="Locate yt-dlp"/>
                   </StackPanel>
                   <TextBlock Text="{Binding YtDlpPathDisplay}" ToolTip="{Binding YtDlpPathDisplay}"
                              FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"
@@ -203,9 +179,9 @@
                   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
                     <Button Content="Install" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11.5" Margin="0,0,5,0"
                             Visibility="{Binding CanInstallFFmpeg, Converter={StaticResource BoolToVis}}"
-                            Click="OnInstallFFmpegClick"/>
+                            Click="OnInstallFFmpegClick" AutomationProperties.Name="Install ffmpeg"/>
                     <Button Content="Locate…" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11.5"
-                            Click="OnLocateFFmpegClick"/>
+                            Click="OnLocateFFmpegClick" AutomationProperties.Name="Locate ffmpeg"/>
                   </StackPanel>
                   <TextBlock Text="{Binding FFmpegPathDisplay}" ToolTip="{Binding FFmpegPathDisplay}"
                              FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"

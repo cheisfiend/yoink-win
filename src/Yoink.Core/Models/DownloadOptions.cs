@@ -129,8 +129,12 @@ public static class DownloadOptionExtensions
     public static bool SupportsEmbeddedSubtitles(this VideoContainer container) =>
         container is VideoContainer.Mp4 or VideoContainer.Webm or VideoContainer.Mkv;
 
+    /// <summary>
+    /// "Original" may turn out to be WebM, which can't hold cover art: yt-dlp would then report
+    /// the finished download as failed.
+    /// </summary>
     public static bool SupportsEmbeddedThumbnail(this VideoContainer container) =>
-        container != VideoContainer.Webm;
+        container is not (VideoContainer.Webm or VideoContainer.Original);
 
     public static string Label(this AudioFormat format) => format switch
     {

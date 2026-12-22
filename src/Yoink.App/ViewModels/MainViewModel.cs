@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -55,10 +56,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         _tools = ToolLocator.LocateAll(_settings.CustomYtDlpPath, _settings.CustomFFmpegPath);
 
-        Qualities = Enum.GetValues<VideoQuality>();
-        VideoContainers = Enum.GetValues<VideoContainer>();
-        AudioFormats = Enum.GetValues<AudioFormat>();
-        Browsers = ["edge", "chrome", "firefox", "brave", "opera", "vivaldi"];
+        Qualities = [.. Enum.GetValues<VideoQuality>().Select(q => new PickerOption(q, q.Label()))];
+        VideoContainers = [.. Enum.GetValues<VideoContainer>().Select(c => new PickerOption(c, c.Label()))];
+        AudioFormats = [.. Enum.GetValues<AudioFormat>().Select(f => new PickerOption(f, f.Label()))];
+        Browsers =
+        [
+            new("edge", "Edge"),
+            new("chrome", "Chrome"),
+            new("firefox", "Firefox"),
+            new("brave", "Brave"),
+            new("opera", "Opera"),
+            new("vivaldi", "Vivaldi")
+        ];
 
         Downloads = [];
 
@@ -95,10 +104,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     // Collections for dropdowns
-    public VideoQuality[] Qualities { get; }
-    public VideoContainer[] VideoContainers { get; }
-    public AudioFormat[] AudioFormats { get; }
-    public string[] Browsers { get; }
+    public PickerOption[] Qualities { get; }
+    public PickerOption[] VideoContainers { get; }
+    public PickerOption[] AudioFormats { get; }
+    public PickerOption[] Browsers { get; }
     public ObservableCollection<DownloadItem> Downloads { get; }
 
     // Commands
@@ -425,6 +434,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Tool paths plus the yt-dlp version, which decides the options that can be passed to it.</summary>
+    private ToolPaths ToolsForRun => _tools with { YtDlpVersion = _ytDlpVersion };
+
     public bool HasWinget => _tools.HasWinget;
     public bool CanDownload => _normalizedUrl is not null && _tools.HasYtDlp;
     public bool ShowDependencyBanner => !_tools.HasYtDlp || !_tools.HasFFmpeg;
@@ -561,31 +573,32 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void HandleUrlInputChanged()
     {
+        var valid = UrlClassifier.ExtractValidUrl(_urlInput);
+        if (valid is not null && valid == _normalizedUrl)
+        {
+            // The edit didn't change the link (e.g. a trailing space), so keep the preview that is
+            // loaded or still loading.
+            return;
+        }
+
         _previewCts?.Cancel();
         PreviewError = null;
+        PreviewMetadata = null;
+        IsFetchingPreview = false;
 
-        var valid = UrlClassifier.ExtractValidUrl(_urlInput);
         if (valid is null)
         {
             NormalizedUrl = null;
             OnPropertyChanged(nameof(ShowInvalidUrlHint));
             DetectedPlatform = null;
-            PreviewMetadata = null;
-            IsFetchingPreview = false;
             return;
         }
 
-        var changedUrl = _normalizedUrl != valid;
         NormalizedUrl = valid;
         OnPropertyChanged(nameof(ShowInvalidUrlHint));
         DetectedPlatform = UrlClassifier.Classify(valid);
 
-        if (changedUrl)
-        {
-            PreviewMetadata = null;
-        }
-
-        if (AutoFetchPreview && _tools.HasYtDlp && changedUrl)
+        if (AutoFetchPreview && _tools.HasYtDlp)
         {
             SchedulePreviewFetch(valid, immediate: false);
         }
@@ -605,7 +618,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         var cts = new CancellationTokenSource();
         _previewCts = cts;
-        var currentTools = _tools;
+        var currentTools = ToolsForRun;
         var useCookies = UseBrowserCookies;
         var browser = BrowserName;
 
@@ -843,7 +856,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void LaunchDownload(DownloadItem item, DownloadOptions options)
     {
-        var currentTools = _tools;
+        var currentTools = ToolsForRun;
         var hasPreview = item.ThumbnailUrl is not null && !string.IsNullOrEmpty(item.Uploader);
 
         if (!hasPreview)
@@ -949,7 +962,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
     // Tool Management
     public void RefreshTools()
     {
+        var previousYtDlp = _tools.YtDlp;
         Tools = ToolLocator.LocateAll(_settings.CustomYtDlpPath, _settings.CustomFFmpegPath);
+        if (_tools.YtDlp != previousYtDlp)
+        {
+            YtDlpVersion = null;
+        }
+
         _ = LoadToolVersionsAsync();
     }
 
@@ -970,7 +989,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         if (!string.IsNullOrEmpty(currentTools.YtDlp))
         {
             var version = await ToolLocator.ReadVersionAsync(currentTools.YtDlp, ["--version"], currentTools);
-            Dispatch(() => YtDlpVersion = version);
+            Dispatch(() =>
+            {
+                if (_tools.YtDlp == currentTools.YtDlp) YtDlpVersion = version;
+            });
         }
         else
         {
@@ -1076,18 +1098,22 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         _ = Task.Run(async () =>
         {
+            var output = new ConcurrentQueue<string>();
             var exitCode = await YtDlpService.RunToolCommandAsync(
                 executable,
                 args,
                 currentTools,
-                line => Dispatch(() => DependencyLog = line)).ConfigureAwait(false);
+                line =>
+                {
+                    output.Enqueue(line);
+                    Dispatch(() => DependencyLog = line);
+                }).ConfigureAwait(false);
 
             Dispatch(() =>
             {
                 IsInstallingDependency = false;
-                DependencyStatusMessage = exitCode == 0
-                    ? "yt-dlp is up to date."
-                    : "yt-dlp is already up to date (or check Terminal).";
+                DependencyStatusMessage = YtDlpService.DescribeUpdateResult(
+                    exitCode, isWingetInstall, string.Join('\n', output));
                 RefreshTools();
             });
         });
@@ -1098,12 +1124,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var dialog = new OpenFileDialog
         {
             Title = $"Locate {name} Executable",
-            Filter = "Executable files (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat|All files (*.*)|*.*",
+            Filter = "Executable files (*.exe)|*.exe",
             CheckFileExists = true
         };
 
         if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FileName))
         {
+            if (!ToolLocator.IsAllowedExecutable(dialog.FileName, isWindows: true))
+            {
+                ShowError("Unsupported File", $"Choose an .exe file for {name}. Batch files can't be used safely.");
+                return;
+            }
+
             if (name.Equals("yt-dlp", StringComparison.OrdinalIgnoreCase))
             {
                 CustomYtDlpPath = dialog.FileName;

@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Yoink.Core.Models;
 
@@ -25,7 +27,7 @@ public sealed class SettingsStore
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) }
     };
 
     public string FilePath { get; }
@@ -52,13 +54,39 @@ public sealed class SettingsStore
                 return new AppSettings();
             }
 
-            var json = File.ReadAllText(FilePath);
-            return JsonSerializer.Deserialize<AppSettings>(json, SerializerOptions) ?? new AppSettings();
+            return Parse(File.ReadAllText(FilePath));
         }
         catch
         {
             return new AppSettings();
         }
+    }
+
+    /// <summary>Reads each setting on its own so one unrecognized value can't reset the others.</summary>
+    private static AppSettings Parse(string json)
+    {
+        var settings = new AppSettings();
+        if (JsonNode.Parse(json) is not JsonObject root)
+        {
+            return settings;
+        }
+
+        foreach (var property in typeof(AppSettings).GetProperties())
+        {
+            try
+            {
+                if (root[property.Name].Deserialize(property.PropertyType, SerializerOptions) is { } value)
+                {
+                    property.SetValue(settings, value);
+                }
+            }
+            catch (JsonException)
+            {
+                // Keep the default for this setting only.
+            }
+        }
+
+        return settings;
     }
 
     public void Save(AppSettings settings)
@@ -82,26 +110,43 @@ public sealed class SettingsStore
 
     public static string GetDefaultDownloadsDirectory()
     {
-        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (!string.IsNullOrEmpty(userProfile))
+        // Ask Windows first: the Downloads folder can be moved to another drive or into OneDrive.
+        if (OperatingSystem.IsWindows() && GetKnownDownloadsFolder() is { Length: > 0 } known)
         {
-            var downloads = Path.Combine(userProfile, "Downloads");
-            if (Directory.Exists(downloads))
-            {
-                return downloads;
-            }
-
-            return downloads;
+            return known;
         }
 
-        return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return string.IsNullOrEmpty(userProfile)
+            ? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+            : Path.Combine(userProfile, "Downloads");
     }
+
+    private static string? GetKnownDownloadsFolder()
+    {
+        var pathPointer = IntPtr.Zero;
+        try
+        {
+            var downloadsFolderId = new Guid("374DE290-123F-4565-9164-39C4925E467B");
+            return SHGetKnownFolderPath(in downloadsFolderId, 0, IntPtr.Zero, out pathPointer) == 0
+                ? Marshal.PtrToStringUni(pathPointer)
+                : null;
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(pathPointer);
+        }
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern int SHGetKnownFolderPath(in Guid folderId, uint flags, IntPtr token, out IntPtr path);
 
     public static string AbbreviatePath(string path)
     {
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (!string.IsNullOrEmpty(userProfile) &&
-            path.StartsWith(userProfile, StringComparison.OrdinalIgnoreCase))
+            path.StartsWith(userProfile, StringComparison.OrdinalIgnoreCase) &&
+            (path.Length == userProfile.Length || path[userProfile.Length] is '\\' or '/'))
         {
             var remainder = path[userProfile.Length..];
             return "~" + remainder;
