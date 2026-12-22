@@ -1,0 +1,36 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#F5F6F8"/>
+  <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="CardHoverBrush" Color="#F0F2F5"/>
+  <SolidColorBrush x:Key="InputBackgroundBrush" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="BorderSubtleBrush" Color="#1F000000"/>
+  <SolidColorBrush x:Key="BorderStrongBrush" Color="#33000000"/>
+  <SolidColorBrush x:Key="DividerBrush" Color="#1A000000"/>
+  <SolidColorBrush x:Key="PillBackgroundBrush" Color="#12000000"/>
+
+  <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1A1A1A"/>
+  <SolidColorBrush x:Key="TextSecondaryBrush" Color="#60646C"/>
+  <SolidColorBrush x:Key="TextPlaceholderBrush" Color="#8E939C"/>
+
+  <SolidColorBrush x:Key="AccentBrush" Color="#0A66FF"/>
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="#0055E0"/>
+  <SolidColorBrush x:Key="AccentPressedBrush" Color="#0044B8"/>
+  <SolidColorBrush x:Key="AccentSoftBrush" Color="#1F0A66FF"/>
+  <SolidColorBrush x:Key="AccentForegroundBrush" Color="#FFFFFF"/>
+
+  <SolidColorBrush x:Key="SuccessBrush" Color="#1A7F37"/>
+  <SolidColorBrush x:Key="WarningBrush" Color="#C26D00"/>
+  <SolidColorBrush x:Key="WarningBgBrush" Color="#18D97706"/>
+  <SolidColorBrush x:Key="WarningBorderBrush" Color="#38D97706"/>
+  <SolidColorBrush x:Key="InfoBrush" Color="#0969DA"/>
+  <SolidColorBrush x:Key="InfoBgBrush" Color="#140969DA"/>
+  <SolidColorBrush x:Key="InfoBorderBrush" Color="#330969DA"/>
+  <SolidColorBrush x:Key="DangerBrush" Color="#CF222E"/>
+
+  <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="ButtonHoverBrush" Color="#F3F4F6"/>
+  <SolidColorBrush x:Key="ButtonPressedBrush" Color="#E5E7EB"/>
+  <SolidColorBrush x:Key="ButtonDisabledBackgroundBrush" Color="#E5E7EB"/>
+  <SolidColorBrush x:Key="ButtonDisabledForegroundBrush" Color="#9CA3AF"/>
+</ResourceDictionary>

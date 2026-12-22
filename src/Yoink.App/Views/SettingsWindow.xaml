@@ -1,0 +1,249 @@
+<Window x:Class="Yoink.App.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings"
+        Icon="../Assets/Yoink.ico"
+        Width="500" Height="460"
+        MinWidth="460" MinHeight="420"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Loaded="OnWindowLoaded">
+
+  <Grid Background="{DynamicResource WindowBackgroundBrush}" Margin="16">
+    <TabControl Background="Transparent" BorderThickness="0">
+      <!-- General Tab -->
+      <TabItem Header="General" Padding="12,6">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+          <StackPanel>
+            <!-- Defaults -->
+            <TextBlock Text="Defaults" FontSize="12" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="4,0,0,6"/>
+            <Border Style="{StaticResource CardBorder}" Padding="14,12" Margin="0,0,0,14">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="135"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Save Location" VerticalAlignment="Center" Margin="0,0,0,10"/>
+                <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,10">
+                  <Button DockPanel.Dock="Right" Content="Choose…" Style="{StaticResource SecondaryButton}"
+                          Padding="10,4" FontSize="12" Margin="8,0,0,0"
+                          Command="{Binding ChooseFolderCommand}"/>
+                  <TextBlock Text="{Binding AbbreviatedOutputPath}" ToolTip="{Binding OutputDirectory}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                </DockPanel>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Quality" VerticalAlignment="Center" Margin="0,0,0,10"/>
+                <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ModernComboBox}" Margin="0,0,0,10"
+                          ItemsSource="{Binding Qualities}" SelectedItem="{Binding SelectedQuality}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding Converter={StaticResource QualityLabel}}" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Video Format" VerticalAlignment="Center" Margin="0,0,0,10"/>
+                <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource ModernComboBox}" Margin="0,0,0,10"
+                          ItemsSource="{Binding VideoContainers}" SelectedItem="{Binding SelectedContainer}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding Converter={StaticResource ContainerLabel}}" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Audio Format" VerticalAlignment="Center"/>
+                <ComboBox Grid.Row="3" Grid.Column="1" Style="{StaticResource ModernComboBox}"
+                          ItemsSource="{Binding AudioFormats}" SelectedItem="{Binding SelectedAudioFormat}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding Converter={StaticResource AudioFormatLabel}}" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </Grid>
+            </Border>
+
+            <!-- Behavior -->
+            <TextBlock Text="Behavior" FontSize="12" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="4,0,0,6"/>
+            <Border Style="{StaticResource CardBorder}" Padding="14,12" Margin="0,0,0,14">
+              <StackPanel>
+                <CheckBox Content="Fetch video preview automatically"
+                          IsChecked="{Binding AutoFetchPreview}"
+                          Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
+                <CheckBox Content="Embed metadata (title &amp; artist)"
+                          IsChecked="{Binding EmbedMetadata}"
+                          Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
+                <CheckBox Content="Embed thumbnail cover art"
+                          IsChecked="{Binding EmbedThumbnail}"
+                          Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
+                <CheckBox Content="Download English subtitles when available"
+                          IsChecked="{Binding DownloadSubtitles}"
+                          Foreground="{DynamicResource TextPrimaryBrush}"/>
+              </StackPanel>
+            </Border>
+
+            <!-- Private or Age-Restricted -->
+            <TextBlock Text="Private or Age-Restricted Videos" FontSize="12" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="4,0,0,6"/>
+            <Border Style="{StaticResource CardBorder}" Padding="14,12" Margin="0,0,0,8">
+              <StackPanel>
+                <CheckBox Content="Use cookies from browser"
+                          IsChecked="{Binding UseBrowserCookies}"
+                          Foreground="{DynamicResource TextPrimaryBrush}"/>
+                <Grid Margin="0,10,0,0" Visibility="{Binding UseBrowserCookies, Converter={StaticResource BoolToVis}}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="135"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="Browser" VerticalAlignment="Center"/>
+                  <ComboBox Grid.Column="1" Style="{StaticResource ModernComboBox}"
+                            ItemsSource="{Binding Browsers}" SelectedItem="{Binding BrowserName}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding Converter={StaticResource Capitalize}}" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- Tools Tab -->
+      <TabItem Header="Tools" Padding="12,6">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+          <StackPanel>
+            <TextBlock Text="Download Engine" FontSize="12" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="4,0,0,6"/>
+
+            <Border Style="{StaticResource CardBorder}" Padding="14,12" Margin="0,0,0,12">
+              <StackPanel>
+                <!-- yt-dlp row -->
+                <DockPanel Margin="0,0,0,3">
+                  <Path DockPanel.Dock="Right" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center">
+                    <Path.Style>
+                      <Style TargetType="Path">
+                        <Setter Property="Data" Value="M3,8.5 L6.5,12 L13,4.5"/>
+                        <Setter Property="Stroke" Value="{DynamicResource SuccessBrush}"/>
+                        <Setter Property="StrokeThickness" Value="2"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Tools.HasYtDlp}" Value="False">
+                            <Setter Property="Data" Value="M8,1.5 L15,14 L1,14 Z M8,6 L8,9.8 M8,11.6 L8,12.1"/>
+                            <Setter Property="Stroke" Value="{DynamicResource WarningBrush}"/>
+                            <Setter Property="StrokeThickness" Value="1.5"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Path.Style>
+                  </Path>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="yt-dlp" FontWeight="SemiBold" FontSize="13"/>
+                    <TextBlock Text="{Binding YtDlpVersion}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="8,0,0,0" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,0,0,14">
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                    <Button Content="Install" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11.5" Margin="0,0,5,0"
+                            Visibility="{Binding CanInstallYtDlp, Converter={StaticResource BoolToVis}}"
+                            Click="OnInstallYtDlpClick"/>
+                    <Button Content="Update" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11.5" Margin="0,0,5,0"
+                            Visibility="{Binding Tools.HasYtDlp, Converter={StaticResource BoolToVis}}"
+                            IsEnabled="{Binding CanUpdateYtDlp}"
+                            Command="{Binding UpdateYtDlpCommand}"/>
+                    <Button Content="Locate…" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11.5"
+                            Click="OnLocateYtDlpClick"/>
+                  </StackPanel>
+                  <TextBlock Text="{Binding YtDlpPathDisplay}" ToolTip="{Binding YtDlpPathDisplay}"
+                             FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                             TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                </DockPanel>
+
+                <Rectangle Height="1" Fill="{DynamicResource DividerBrush}" Margin="0,0,0,12"/>
+
+                <!-- ffmpeg row -->
+                <DockPanel Margin="0,0,0,3">
+                  <Path DockPanel.Dock="Right" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center">
+                    <Path.Style>
+                      <Style TargetType="Path">
+                        <Setter Property="Data" Value="M3,8.5 L6.5,12 L13,4.5"/>
+                        <Setter Property="Stroke" Value="{DynamicResource SuccessBrush}"/>
+                        <Setter Property="StrokeThickness" Value="2"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Tools.HasFFmpeg}" Value="False">
+                            <Setter Property="Data" Value="M8,1.5 L15,14 L1,14 Z M8,6 L8,9.8 M8,11.6 L8,12.1"/>
+                            <Setter Property="Stroke" Value="{DynamicResource WarningBrush}"/>
+                            <Setter Property="StrokeThickness" Value="1.5"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Path.Style>
+                  </Path>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="ffmpeg" FontWeight="SemiBold" FontSize="13"/>
+                    <TextBlock Text="{Binding FFmpegVersion}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="8,0,0,0" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,0,0,14">
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                    <Button Content="Install" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11.5" Margin="0,0,5,0"
+                            Visibility="{Binding CanInstallFFmpeg, Converter={StaticResource BoolToVis}}"
+                            Click="OnInstallFFmpegClick"/>
+                    <Button Content="Locate…" Style="{StaticResource SecondaryButton}" Padding="9,3" FontSize="11.5"
+                            Click="OnLocateFFmpegClick"/>
+                  </StackPanel>
+                  <TextBlock Text="{Binding FFmpegPathDisplay}" ToolTip="{Binding FFmpegPathDisplay}"
+                             FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                             TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                </DockPanel>
+
+                <Rectangle Height="1" Fill="{DynamicResource DividerBrush}" Margin="0,0,0,12"/>
+
+                <!-- JavaScript Runtime -->
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding JsRuntimeDisplay}" FontSize="12"
+                             Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                  <TextBlock Text="JavaScript Runtime" FontWeight="Medium" FontSize="12.5" VerticalAlignment="Center"/>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- Status -->
+            <Border Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,0,12"
+                    Visibility="{Binding DependencyStatusMessage, Converter={StaticResource NotEmptyToVis}}">
+              <StackPanel Orientation="Horizontal">
+                <ProgressBar IsIndeterminate="True" Width="56" Style="{StaticResource ModernProgressBar}"
+                             Margin="0,0,10,0" VerticalAlignment="Center"
+                             Visibility="{Binding IsInstallingDependency, Converter={StaticResource BoolToVis}}"/>
+                <TextBlock Text="{Binding DependencyStatusMessage}" FontSize="11.5"
+                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" MaxWidth="360"/>
+              </StackPanel>
+            </Border>
+
+            <DockPanel LastChildFill="False">
+              <Button DockPanel.Dock="Left" Content="Rescan System Paths" Style="{StaticResource SecondaryButton}"
+                      Command="{Binding RefreshToolsCommand}"/>
+              <Button DockPanel.Dock="Right" Content="Reset Custom Paths" Style="{StaticResource SecondaryButton}"
+                      Visibility="{Binding HasCustomPaths, Converter={StaticResource BoolToVis}}"
+                      Command="{Binding ResetCustomPathsCommand}"/>
+            </DockPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </Grid>
+</Window>

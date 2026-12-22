@@ -1,0 +1,169 @@
+namespace Yoink.Core.Models;
+
+public enum VideoQuality
+{
+    Best,
+    P2160,
+    P1080,
+    P720,
+    P480,
+    AudioOnly
+}
+
+public enum VideoContainer
+{
+    Mp4,
+    Mov,
+    Webm,
+    Mkv,
+    Original
+}
+
+public enum AudioFormat
+{
+    M4a,
+    Mp3Low,
+    Mp3High,
+    Lossless
+}
+
+public sealed record DownloadOptions(
+    VideoQuality Quality,
+    VideoContainer Container,
+    AudioFormat AudioFormat,
+    string OutputDirectory,
+    bool EmbedMetadata,
+    bool EmbedThumbnail,
+    bool DownloadSubtitles,
+    bool UseBrowserCookies,
+    string BrowserName
+);
+
+public static class DownloadOptionExtensions
+{
+    public static string Label(this VideoQuality quality) => quality switch
+    {
+        VideoQuality.Best => "Best Available",
+        VideoQuality.P2160 => "4K (2160p)",
+        VideoQuality.P1080 => "1080p HD",
+        VideoQuality.P720 => "720p HD",
+        VideoQuality.P480 => "480p",
+        VideoQuality.AudioOnly => "Audio Only",
+        _ => "Best Available"
+    };
+
+    public static string ShortLabel(this VideoQuality quality) => quality switch
+    {
+        VideoQuality.Best => "Best",
+        VideoQuality.P2160 => "4K",
+        VideoQuality.P1080 => "1080p",
+        VideoQuality.P720 => "720p",
+        VideoQuality.P480 => "480p",
+        VideoQuality.AudioOnly => "Audio",
+        _ => "Best"
+    };
+
+    public static bool IsAudioOnly(this VideoQuality quality) => quality == VideoQuality.AudioOnly;
+
+    /// <summary>
+    /// Builds a yt-dlp format selector string preferring high quality and compatible codecs.
+    /// </summary>
+    public static string ToYtDlpFormatSelector(this VideoQuality quality, VideoContainer container, bool hasFFmpeg)
+    {
+        if (quality == VideoQuality.AudioOnly)
+        {
+            return hasFFmpeg ? "bestaudio/best" : "bestaudio[ext=m4a]/bestaudio/best";
+        }
+
+        int? maxHeight = quality switch
+        {
+            VideoQuality.Best => null,
+            VideoQuality.P2160 => 2160,
+            VideoQuality.P1080 => 1080,
+            VideoQuality.P720 => 720,
+            VideoQuality.P480 => 480,
+            _ => null
+        };
+
+        var heightClause = maxHeight.HasValue ? $"[height<={maxHeight.Value}]" : string.Empty;
+
+        if (!hasFFmpeg)
+        {
+            return container == VideoContainer.Webm
+                ? $"best{heightClause}[ext=webm]/best{heightClause}/best"
+                : $"best{heightClause}[ext=mp4]/best{heightClause}/best";
+        }
+
+        return container switch
+        {
+            VideoContainer.Mp4 => $"bv*{heightClause}+ba/b{heightClause}",
+            VideoContainer.Mov =>
+                $"bv*{heightClause}[vcodec^=avc]+ba[acodec^=mp4a]/bv*{heightClause}[vcodec^=avc]+ba[ext=m4a]/b{heightClause}[vcodec^=avc]/bv*{heightClause}[ext=mp4]+ba[ext=m4a]/b{heightClause}[ext=mp4]/bv*{heightClause}+ba/b{heightClause}",
+            VideoContainer.Webm =>
+                $"bv*{heightClause}[ext=webm]+ba[ext=webm]/bv*{heightClause}+ba/b{heightClause}",
+            VideoContainer.Mkv or VideoContainer.Original => $"bv*{heightClause}+ba/b{heightClause}",
+            _ => $"bv*{heightClause}+ba/b{heightClause}"
+        };
+    }
+
+    public static string Label(this VideoContainer container) => container switch
+    {
+        VideoContainer.Mp4 => "MP4 (Compatible)",
+        VideoContainer.Mov => "MOV (QuickTime)",
+        VideoContainer.Webm => "WebM",
+        VideoContainer.Mkv => "MKV",
+        VideoContainer.Original => "Original",
+        _ => "MP4 (Compatible)"
+    };
+
+    public static string ShortLabel(this VideoContainer container) => container switch
+    {
+        VideoContainer.Mp4 => "MP4",
+        VideoContainer.Mov => "MOV",
+        VideoContainer.Webm => "WebM",
+        VideoContainer.Mkv => "MKV",
+        VideoContainer.Original => "Auto",
+        _ => "MP4"
+    };
+
+    public static bool SupportsEmbeddedSubtitles(this VideoContainer container) =>
+        container is VideoContainer.Mp4 or VideoContainer.Webm or VideoContainer.Mkv;
+
+    public static bool SupportsEmbeddedThumbnail(this VideoContainer container) =>
+        container != VideoContainer.Webm;
+
+    public static string Label(this AudioFormat format) => format switch
+    {
+        AudioFormat.M4a => "M4A (AAC)",
+        AudioFormat.Mp3Low => "MP3 (Low — 128 kbps)",
+        AudioFormat.Mp3High => "MP3 (High — 320 kbps)",
+        AudioFormat.Lossless => "Lossless (FLAC)",
+        _ => "M4A (AAC)"
+    };
+
+    public static string ShortLabel(this AudioFormat format) => format switch
+    {
+        AudioFormat.M4a => "M4A",
+        AudioFormat.Mp3Low => "MP3 128k",
+        AudioFormat.Mp3High => "MP3 320k",
+        AudioFormat.Lossless => "FLAC",
+        _ => "M4A"
+    };
+
+    public static string ToYtDlpAudioFormat(this AudioFormat format) => format switch
+    {
+        AudioFormat.M4a => "m4a",
+        AudioFormat.Mp3Low or AudioFormat.Mp3High => "mp3",
+        AudioFormat.Lossless => "flac",
+        _ => "m4a"
+    };
+
+    public static string ToYtDlpAudioQuality(this AudioFormat format) => format switch
+    {
+        AudioFormat.M4a => "0",
+        AudioFormat.Mp3Low => "128",
+        AudioFormat.Mp3High => "320",
+        AudioFormat.Lossless => "0",
+        _ => "0"
+    };
+}

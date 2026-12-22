@@ -1,40 +1,63 @@
-# Yoink!
+# Yoink! for Windows
 
-A simple, native macOS SwiftUI video downloader. Paste or drag-and-drop a link from YouTube, TikTok, Instagram, X, Reddit, Vimeo, and other sites supported by `yt-dlp` to download it in high quality.
+A simple, native Windows (.NET 8 / WPF) video downloader. Paste or drag-and-drop a link from YouTube, TikTok, Instagram, X, Reddit, Vimeo, and other sites supported by `yt-dlp` to download it in high quality.
+
+This is the native Windows port of [`cheisfiend/yoink`](https://github.com/cheisfiend/yoink) (macOS SwiftUI).
 
 ## Features
 
-- **Native macOS GUI** — clean SwiftUI window with unified toolbar, Light/Dark mode support, VoiceOver labels, standard keyboard shortcuts, and native Settings (`⌘,`).
-- **Simple Paste & Download** — paste button (`⇧⌘V`), URL auto-validation, drag-and-drop link support, and automatic preview fetching (thumbnail, title, uploader, duration, max resolution).
-- **High-Quality Options** — Best Available, 4K (2160p), 1080p HD, 720p HD, 480p, or Audio Only. Video formats: MP4 (QuickTime-compatible), MOV (QuickTime), WebM, MKV, or Original. Audio formats: M4A (AAC), MP3 (Low — 128 kbps), MP3 (High — 320 kbps), or Lossless (FLAC).
-- **Progress Queue** — live download progress bars with percentage, size, speed, ETA, cancel, retry, open video, and reveal in Finder actions.
-- **Smart Tool Detection** — automatically locates `yt-dlp`, `ffmpeg`, `brew`, and JS runtimes (`deno`/`node`), with one-click Homebrew install/update inside the app.
+- **Native Windows GUI** — clean WPF interface with automatic Light/Dark mode (including matching title bar via DWM), Per-Monitor V2 DPI scaling, keyboard shortcuts, and tabbed Settings (`Ctrl+,`).
+- **Simple Paste & Download** — paste button (`Ctrl+Shift+V`), URL auto-validation, drag-and-drop link support, and automatic preview fetching (thumbnail, title, uploader, duration, max resolution).
+- **High-Quality Options** — Best Available, 4K (2160p), 1080p HD, 720p HD, 480p, or Audio Only. Video formats: MP4 (Compatible), MOV (QuickTime), WebM, MKV, or Original. Audio formats: M4A (AAC), MP3 (Low — 128 kbps), MP3 (High — 320 kbps), or Lossless (FLAC).
+- **Progress Queue** — live download progress bars with percentage, size, speed, ETA, cancel (kills child `ffmpeg` process tree), retry, open video/audio, and reveal in File Explorer actions.
+- **Smart Tool Detection** — automatically locates `yt-dlp.exe`, `ffmpeg.exe`, `winget`, and JS runtimes (`deno`/`node`) across `PATH`, WinGet Links & Packages, Scoop, and Chocolatey, with one-click WinGet install/update inside the app.
 
 ## Requirements
 
-- macOS 14.0+ (built & tested on macOS 27.3, Apple Silicon)
-- [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (`brew install yt-dlp` or click **Install** inside the app)
-- [`ffmpeg`](https://ffmpeg.org) (optional, recommended for merging 4K/HD video and audio into MP4 — already detected if installed via Homebrew)
+- Windows 10 (1809+) or Windows 11 (x64)
+- [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (`winget install --id yt-dlp.yt-dlp -e` or click **Install** inside the app)
+- [`ffmpeg`](https://ffmpeg.org) (optional, recommended for merging 4K/HD video and audio into MP4 — `winget install --id Gyan.FFmpeg -e` or click **Install** inside the app)
+- If downloading the **framework-dependent** build, the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0). The **self-contained** build requires no .NET runtime install.
 
-## Run
+## Download Prebuilt Binaries
 
-Double-click **`build/Yoink!.app`**, or launch from Terminal:
+Every push to `main` and every `v*` tag builds both packages automatically via GitHub Actions:
 
-```zsh
-open 'build/Yoink!.app'
+1. **`Yoink-win-x64-self-contained.zip`** — standalone single `.exe`, no .NET runtime required.
+2. **`Yoink-win-x64-framework-dependent.zip`** — smaller single `.exe`, requires .NET 8 Desktop Runtime.
+
+Check the **Actions** tab (or **Releases** for tagged versions) to download the latest build.
+
+## Build from Source (Windows)
+
+```powershell
+# Run core unit tests
+dotnet test tests/Yoink.Core.Tests/Yoink.Core.Tests.csproj -c Release
+
+# Build and run the WPF app
+dotnet run --project src/Yoink.App/Yoink.App.csproj
 ```
 
-## Build from Source
+To publish a standalone single-file executable:
 
-```zsh
-./build.sh
+```powershell
+dotnet publish src/Yoink.App/Yoink.App.csproj `
+  -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:EnableCompressionInSingleFile=true -o publish/self-contained
 ```
 
-This builds the release binary via Swift Package Manager, generates `AppIcon.icns`, assembles `build/Yoink!.app`, and ad-hoc signs it.
+### Regenerating the App Icon
+
+```bash
+python3 scripts/generate_icon.py src/Yoink.App/Assets/Yoink.ico
+```
+
+Requires `pillow` (`pip install pillow`).
 
 ## Keyboard Shortcuts
 
-- `⌘↩` — Start Download
-- `⇧⌘V` — Paste Video Link from Clipboard
-- `⌘O` — Choose Download Folder
-- `⌘,` — Open Settings
+- `Ctrl+Enter` — Start Download
+- `Ctrl+Shift+V` — Paste Video Link from Clipboard
+- `Ctrl+O` — Choose Download Folder
+- `Ctrl+,` — Open Settings
