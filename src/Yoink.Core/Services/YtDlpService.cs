@@ -179,24 +179,12 @@ public static partial class YtDlpService
                 thumbnailUrl = parsedThumb;
             }
 
-            var maxHeight = 0;
-            if (root.TryGetProperty("height", out var heightProp) && heightProp.ValueKind == JsonValueKind.Number && heightProp.TryGetInt32(out var h))
-            {
-                maxHeight = h;
-            }
-
+            var maxHeight = ReadResolution(root);
             if (root.TryGetProperty("formats", out var formatsProp) && formatsProp.ValueKind == JsonValueKind.Array)
             {
                 foreach (var fmt in formatsProp.EnumerateArray())
                 {
-                    if (fmt.ValueKind == JsonValueKind.Object &&
-                        fmt.TryGetProperty("height", out var fhProp) &&
-                        fhProp.ValueKind == JsonValueKind.Number &&
-                        fhProp.TryGetInt32(out var fh) &&
-                        fh > maxHeight)
-                    {
-                        maxHeight = fh;
-                    }
+                    maxHeight = Math.Max(maxHeight, ReadResolution(fmt));
                 }
             }
 
@@ -755,6 +743,24 @@ public static partial class YtDlpService
             ? val
             : null;
     }
+
+    /// <summary>
+    /// Reads the shorter side, which resolutions are named after: a vertical 1080x1920 video is 1080p.
+    /// </summary>
+    private static int ReadResolution(JsonElement element)
+    {
+        var height = ReadInt(element, "height");
+        var width = ReadInt(element, "width");
+        return width > 0 ? Math.Min(width, height) : height;
+    }
+
+    private static int ReadInt(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object &&
+        element.TryGetProperty(name, out var property) &&
+        property.ValueKind == JsonValueKind.Number &&
+        property.TryGetInt32(out var value)
+            ? value
+            : 0;
 
     private static string? TryGetString(JsonElement obj, string propertyName)
     {

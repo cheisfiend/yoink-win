@@ -77,13 +77,16 @@ public static class DownloadOptionExtensions
 
         if (quality.MaxHeight() is not { } maxHeight)
         {
-            return BuildVideoSelector(container, hasFFmpeg, heightClause: string.Empty);
+            return BuildVideoSelector(container, hasFFmpeg, sizeClause: string.Empty);
         }
 
-        // "?" also accepts formats whose height the site doesn't report. When everything is above the
-        // limit, the second selector applies and the "res:<limit>" sort picks the smallest one.
-        return BuildVideoSelector(container, hasFFmpeg, $"[height<=?{maxHeight}]") + "/" +
-               BuildVideoSelector(container, hasFFmpeg, heightClause: string.Empty);
+        // Resolutions are named after the shorter side, which is the width for vertical videos.
+        // "?" also accepts formats whose size the site doesn't report. When everything is above the
+        // limit, the last selector applies and the "res:<limit>" sort picks the smallest one.
+        return string.Join('/',
+            BuildVideoSelector(container, hasFFmpeg, $"[aspect_ratio<1][width<=?{maxHeight}]"),
+            BuildVideoSelector(container, hasFFmpeg, $"[height<=?{maxHeight}]"),
+            BuildVideoSelector(container, hasFFmpeg, sizeClause: string.Empty));
     }
 
     /// <summary>
@@ -117,21 +120,21 @@ public static class DownloadOptionExtensions
         _ => null
     };
 
-    private static string BuildVideoSelector(VideoContainer container, bool hasFFmpeg, string heightClause)
+    private static string BuildVideoSelector(VideoContainer container, bool hasFFmpeg, string sizeClause)
     {
         if (!hasFFmpeg)
         {
             var extension = container == VideoContainer.Webm ? "webm" : "mp4";
-            return $"best{heightClause}[ext={extension}]/best{heightClause}";
+            return $"best{sizeClause}[ext={extension}]/best{sizeClause}";
         }
 
         return container switch
         {
             VideoContainer.Mov =>
-                $"bv*{heightClause}[vcodec^=avc]+ba[acodec^=mp4a]/bv*{heightClause}[vcodec^=avc]+ba[ext=m4a]/b{heightClause}[vcodec^=avc]/bv*{heightClause}[ext=mp4]+ba[ext=m4a]/b{heightClause}[ext=mp4]/bv*{heightClause}+ba/b{heightClause}",
+                $"bv*{sizeClause}[vcodec^=avc]+ba[acodec^=mp4a]/bv*{sizeClause}[vcodec^=avc]+ba[ext=m4a]/b{sizeClause}[vcodec^=avc]/bv*{sizeClause}[ext=mp4]+ba[ext=m4a]/b{sizeClause}[ext=mp4]/bv*{sizeClause}+ba/b{sizeClause}",
             VideoContainer.Webm =>
-                $"bv*{heightClause}[ext=webm]+ba[ext=webm]/bv*{heightClause}+ba/b{heightClause}",
-            _ => $"bv*{heightClause}+ba/b{heightClause}"
+                $"bv*{sizeClause}[ext=webm]+ba[ext=webm]/bv*{sizeClause}+ba/b{sizeClause}",
+            _ => $"bv*{sizeClause}+ba/b{sizeClause}"
         };
     }
 

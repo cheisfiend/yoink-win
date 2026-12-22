@@ -60,9 +60,12 @@ public sealed class DownloadOptionsTests
     {
         Assert.Equal("bestaudio/best", VideoQuality.AudioOnly.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: true));
         Assert.Equal("bestaudio[ext=m4a]/bestaudio/best", VideoQuality.AudioOnly.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: false));
-        Assert.Equal("best[height<=?1080][ext=mp4]/best[height<=?1080]/best[ext=mp4]/best", VideoQuality.P1080.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: false));
-        Assert.Equal("best[height<=?720][ext=webm]/best[height<=?720]/best[ext=webm]/best", VideoQuality.P720.ToYtDlpFormatSelector(VideoContainer.Webm, hasFFmpeg: false));
-        Assert.Equal("bv*[height<=?2160]+ba/b[height<=?2160]/bv*+ba/b", VideoQuality.P2160.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: true));
+        Assert.Equal("best[aspect_ratio<1][width<=?1080][ext=mp4]/best[aspect_ratio<1][width<=?1080]/" +
+            "best[height<=?1080][ext=mp4]/best[height<=?1080]/best[ext=mp4]/best", VideoQuality.P1080.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: false));
+        Assert.Equal("best[aspect_ratio<1][width<=?720][ext=webm]/best[aspect_ratio<1][width<=?720]/" +
+            "best[height<=?720][ext=webm]/best[height<=?720]/best[ext=webm]/best", VideoQuality.P720.ToYtDlpFormatSelector(VideoContainer.Webm, hasFFmpeg: false));
+        Assert.Equal("bv*[aspect_ratio<1][width<=?2160]+ba/b[aspect_ratio<1][width<=?2160]/" +
+            "bv*[height<=?2160]+ba/b[height<=?2160]/bv*+ba/b", VideoQuality.P2160.ToYtDlpFormatSelector(VideoContainer.Mp4, hasFFmpeg: true));
         Assert.Contains("[vcodec^=avc]", VideoQuality.Best.ToYtDlpFormatSelector(VideoContainer.Mov, hasFFmpeg: true));
         Assert.Contains("[ext=webm]", VideoQuality.P1080.ToYtDlpFormatSelector(VideoContainer.Webm, hasFFmpeg: true));
     }
@@ -269,6 +272,17 @@ public sealed class YtDlpServiceTests
 
         Assert.Single(collected);
         Assert.Equal("__YOINK_FILE__:日本語 🎬 [id].mp4", collected[0]);
+    }
+
+    [Theory]
+    [InlineData("""{"title":"T","width":1080,"height":1920}""", "1080p")]
+    [InlineData("""{"title":"T","formats":[{"width":720,"height":1280},{"width":1080,"height":1920}]}""", "1080p")]
+    [InlineData("""{"title":"T","width":1920,"height":1080}""", "1080p")]
+    [InlineData("""{"title":"T","width":null,"height":720}""", "720p")]
+    [InlineData("""{"title":"T","width":1280}""", null)]
+    public void ParseMetadataJson_NamesResolutionAfterShorterSide(string json, string? expected)
+    {
+        Assert.Equal(expected, YtDlpService.ParseMetadataJson("https://example.com/v", json).ResolutionLabel);
     }
 
     [Fact]
