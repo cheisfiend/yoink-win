@@ -5,6 +5,8 @@ if (args[0] == "downloads") {
   Console.WriteLine($"Windows says Downloads = {Marshal.PtrToStringUni(p)}"); Console.WriteLine($"Yoink uses             = {SettingsStore.GetDefaultDownloadsDirectory()}"); return;
 }
 if (args[0] == "locate") { Console.WriteLine(ToolLocator.LocateAll()); return; }
+if (args[0] == "meta") { var u = UrlClassifier.ExtractValidUrl(args[2])!; Console.WriteLine($"url passed: {u}");
+  try { Console.WriteLine("title: " + (await YtDlpService.FetchMetadataAsync(u, new ToolPaths(args[1], null, null, null), false, "")).Title); } catch (Exception e) { Console.WriteLine("error: " + e.Message); } return; }
 // dl <ytdlp> <ffmpeg> <outdir> <container> <url>
 var tools = new ToolPaths(args[1], args[2] == "-" ? null : args[2], null, null);
 var o = new DownloadOptions(VideoQuality.Best, Enum.Parse<VideoContainer>(args[4]), AudioFormat.M4a, args[3], true, true, false, false, "edge");

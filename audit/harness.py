@@ -187,4 +187,22 @@ def install():
         u.w.child_window(title='Settings',control_type='Button').click_input(); time.sleep(1.5); s=u.w.child_window(title='Settings',control_type='Window'); s.child_window(title='Tools',control_type='TabItem').select(); time.sleep(3); u.shot('33-tools',s)
         s.child_window(title='Update',control_type='Button').invoke(); time.sleep(15); print([t.window_text() for t in s.descendants(control_type='Text')]); u.shot('34-update',s)
     step('update via winget',upd); u.kill()
+def extra():
+    media()
+    def inj():
+        c=ROOT/'shim'; c.mkdir(); (c/'yt-dlp.cmd').write_text(f'@"{YT}" %*\r\n'); m=c/'INJECTED.txt'; (c/'yoinkmark.cmd').write_text(f'@echo ran> "{m}"\r\n')
+        print(run(PROBE,'meta',c/'yt-dlp.cmd',f'{B}/p/plain').stdout.decode('utf8','replace')); print('marker before:',m.exists())
+        print(run(PROBE,'meta',c/'yt-dlp.cmd',f'{B}/p/plain?a=1&yoinkmark').stdout.decode('utf8','replace')); print('command after & in URL was executed:',m.exists())
+    step('.cmd yt-dlp + URL with &',inj)
+    import ctypes; U=ctypes.windll.user32
+    def small():
+        theme(True); settings(DefaultQuality='AudioOnly',DefaultAudioFormat='Mp3Low'); v=UI(); r=v.w.rectangle(); U.MoveWindow(v.w.handle,r.left,r.top,540,480,True); time.sleep(1); v.shot('15-min-size-audio')
+        theme(False); U.SendMessageTimeoutW(0xffff,0x1a,0,ctypes.c_wchar_p('ImmersiveColorSet'),2,1000,None); time.sleep(2); v.shot('16-live-theme-switch'); v.kill()
+    step('min size + live theme',small)
+    def upd():
+        from pywinauto import mouse
+        c=ROOT/'stub'; c.mkdir(); (c/'yt-dlp.cmd').write_text('@echo off\r\nif "%1"=="--version" (echo 2020.01.01& exit /b 0)\r\necho ERROR: Unable to write to yt-dlp.exe; try running as administrator\r\nexit /b 100\r\n'); settings(CustomYtDlpPath=str(c/'yt-dlp.cmd')); u=UI()
+        u.w.child_window(title='Settings',control_type='Button').click_input(); time.sleep(1.5); s=u.w.child_window(title='Settings',control_type='Window'); s.child_window(title='Tools',control_type='TabItem').select(); time.sleep(1.5); r=s.rectangle()
+        mouse.click(coords=(r.left+363,r.top+165)); time.sleep(4); u.shot('22-failed-update',s); u.kill()
+    step('failed update message',upd)
 globals()[sys.argv[1]]()
