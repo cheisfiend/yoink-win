@@ -5,7 +5,7 @@ import psutil
 ROOT=Path.cwd(); SHOTS=ROOT/'shots'; SHOTS.mkdir(exist_ok=True); MEDIA=ROOT/'media'; MEDIA.mkdir(exist_ok=True)
 APP=ROOT/'out/app/Yoink.exe'; PROBE=ROOT/'out/probe/probe.exe'; YT=ROOT/'tools/yt-dlp.exe'; FF=ROOT/'tools/ffmpeg.exe'
 OUT=ROOT/'dl'; OUT.mkdir(exist_ok=True); B='http://127.0.0.1:8123'
-TITLES={'plain':'Plain title','win':'What is this? Part 1: "Quoted" | Finale','cjk':'日本語の動画 🎬','accent':'Café déjà vu','long':'A very long title '*12,'cancel':'Slow one','webp':'WebP thumb','orig':'Webm source'}
+TITLES={'plain':'Plain title','win':'What is this? Part 1: "Quoted" | Finale','cjk':'日本語の動画 🎬','accent':'Café déjà vu','long':'A very long title '*12,'emoji':'🎬🎉'*80,'cancel':'Slow one','webp':'WebP thumb','orig':'Webm source'}
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def do_HEAD(self): self.go(False)
@@ -89,8 +89,8 @@ def core():
     def longp():
         k=winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE,r'SYSTEM\CurrentControlSet\Control\FileSystem'); print('LongPathsEnabled was',winreg.QueryValueEx(k,'LongPathsEnabled')[0])
         winreg.SetValueEx(k,'LongPathsEnabled',0,winreg.REG_DWORD,0)
-        for sub in ('L','Videos/My YouTube Downloads/Season One Collection'):
-            d=OUT/sub; print('folder length',len(str(d))); print(run(PROBE,'dl',YT,FF,d,'Mp4',f'{B}/p/long').stdout.decode('utf8','replace').rstrip()); print('  on disk:',[(len(str(f)),f.name[-30:]) for f in d.glob('*')])
+        for sub,t in (('L','long'),('L','emoji'),('Videos/My YouTube Downloads/Season One Collection','long'),('Videos/My YouTube Downloads/Season One Collection','emoji')):
+            d=OUT/t/sub; print('folder length',len(str(d))); print(run(PROBE,'dl',YT,FF,d,'Mp4',f'{B}/p/{t}').stdout.decode('utf8','replace').rstrip()); print('  on disk:',[(len(str(f)),f.name[-30:]) for f in d.glob('*')])
         winreg.SetValueEx(k,'LongPathsEnabled',0,winreg.REG_DWORD,1)
     step('Long titles on default Windows (LongPathsEnabled=0)',longp)
     def cmdshim():
@@ -194,6 +194,10 @@ def picks():
     step('browser pick',browser); u.kill()
     def restart(): v=UI(); time.sleep(1); v.shot('44-restart'); print('settings after restart',st('DefaultContainer'),st('DefaultQuality'),st('BrowserName')); v.kill()
     step('choices survive restart',restart)
+
+def published():
+    settings(); q=subprocess.Popen([str(ROOT/'pub/Yoink.exe')]); time.sleep(12); from pywinauto import Desktop
+    print('running',q.poll() is None,[w.window_text() for w in Desktop(backend='win32').windows() if w.window_text()=='Yoink!']); q.kill()
 
 def update():
     media()

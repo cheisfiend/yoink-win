@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [ picks ]
+        suite: [ core, published ]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -21,6 +21,7 @@ jobs:
         run: |
           dotnet build src/Yoink.App/Yoink.App.csproj -c Release -o out/app
           dotnet build audit/probe/probe.csproj -c Release -o out/probe
+          if ('${{ matrix.suite }}' -eq 'published') { dotnet publish src/Yoink.App/Yoink.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o pub }
           pip install -q pywinauto pillow psutil
       - name: Fetch real yt-dlp and ffmpeg
         if: matrix.suite != 'install'
